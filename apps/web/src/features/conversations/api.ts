@@ -1,5 +1,6 @@
 import z from "zod"
 
+import { socket } from "@/lib/socket"
 import { apiUrl, parseJson } from "@/utils/api"
 import {
   conversationResponseSchema,
@@ -8,6 +9,7 @@ import {
   startOrGetConvoResponseSchema,
   type ConversationParams,
   type CursorQueryInput,
+  type SendMessageBody,
   type StartOrGetConvoBody,
 } from "@workspace/shared"
 import { getToken } from "../auth/utils"
@@ -56,3 +58,10 @@ export const getConversationMessages = async ({
   )
   return parseJson(res, messagesResponseSchema)
 }
+
+export const sendMessage = (body: SendMessageBody) =>
+  socket.emitWithAck("sendMessage", body).then((result) => {
+    if (result.error)
+      throw new Error("Failed to send message: " + result.message)
+    return result.data
+  })

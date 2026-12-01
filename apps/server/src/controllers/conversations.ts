@@ -20,6 +20,7 @@ import {
 } from "../utils/conversations.ts"
 import { decodeCursor, encodeCursor } from "../utils/cursor.ts"
 import { makeValidatedEndpoint } from "../utils/endpoint.ts"
+import { toMessage } from "../utils/messages.ts"
 
 export const getConversations = makeValidatedEndpoint(
   {},
@@ -152,11 +153,7 @@ export const getConversationMessages = makeValidatedEndpoint(
     const nextCursor = hasMore ? encodeCursor(page.at(-1)) : null
 
     res.json({
-      data: page.map((item) => ({
-        ...item,
-        createdAt: item.createdAt.toISOString(),
-        editedAt: item.editedAt?.toISOString() ?? null,
-      })),
+      data: page.map(toMessage),
       pagination: { hasMore, nextCursor },
     })
   }

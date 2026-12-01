@@ -1,6 +1,8 @@
+import { useMutationState } from "@tanstack/react-query"
+
 import { SidebarMenuButtonLink } from "@/components/link-button"
 import { getDateDistance } from "@/utils/date"
-import type { ConversationsResponse } from "@workspace/shared"
+import type { ConversationsResponse, SendMessageBody } from "@workspace/shared"
 import { getFirstTwoInitials } from "@workspace/shared/utils"
 import {
   Avatar,
@@ -18,46 +20,63 @@ export default function NavConversations({
 }: {
   conversations: ConversationsResponse[]
 }) {
+  const variables = useMutationState({
+    filters: { mutationKey: ["sendMessage"], status: "pending" },
+    select: (mutation) => mutation.state.variables as SendMessageBody,
+  })
+
   return (
     <SidebarGroup>
       <SidebarMenu>
-        {conversations.map((conversation) => (
-          <SidebarMenuItem key={conversation.id}>
-            <SidebarMenuButtonLink
-              size="xl"
-              to="/$conversationId"
-              params={{ conversationId: conversation.id }}
-              activeProps={{ "data-active": true }}
-            >
-              <Avatar size="lg">
-                <AvatarImage
-                  src={conversation.display.avatarUrl ?? undefined}
-                  alt={conversation.display.title}
-                />
-                <AvatarFallback>
-                  {getFirstTwoInitials(conversation.display.title)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 leading-tight">
-                <span className="truncate">{conversation.display.title}</span>
-                <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                  <span className="truncate">
-                    {conversation.lastMessage?.content}
-                  </span>
-                  {conversation.lastMessage?.createdAt && (
-                    <span className="shrink-0">
-                      ·{" "}
-                      {getDateDistance(
-                        new Date(conversation.lastMessage.createdAt),
-                        new Date()
-                      )}
-                    </span>
-                  )}
+        {conversations.map((conversation) => {
+          const pendingMessage = variables.find(
+            (v) => v.conversationId === conversation.id
+          )
+
+          return (
+            <SidebarMenuItem key={conversation.id}>
+              <SidebarMenuButtonLink
+                size="xl"
+                to="/$conversationId"
+                params={{ conversationId: conversation.id }}
+                activeProps={{ "data-active": true }}
+              >
+                <Avatar size="lg">
+                  <AvatarImage
+                    src={conversation.display.avatarUrl ?? undefined}
+                    alt={conversation.display.title}
+                  />
+                  <AvatarFallback>
+                    {getFirstTwoInitials(conversation.display.title)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="grid flex-1 leading-tight">
+                  <span className="truncate">{conversation.display.title}</span>
+                  <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                    {pendingMessage ? (
+                      <span className="truncate">Sending...</span>
+                    ) : (
+                      <>
+                        <span className="truncate">
+                          {conversation.lastMessage?.content}
+                        </span>
+                        {conversation.lastMessage?.createdAt && (
+                          <span className="shrink-0">
+                            ·{" "}
+                            {getDateDistance(
+                              new Date(conversation.lastMessage.createdAt),
+                              new Date()
+                            )}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </SidebarMenuButtonLink>
-          </SidebarMenuItem>
-        ))}
+              </SidebarMenuButtonLink>
+            </SidebarMenuItem>
+          )
+        })}
       </SidebarMenu>
     </SidebarGroup>
   )
