@@ -181,7 +181,7 @@ export default function ConversationMessages() {
                                 variant="ghost"
                                 size="icon-xs"
                                 aria-label="Retry"
-                                onClick={() => handleRetry(msg)}
+                                onPress={() => handleRetry(msg)}
                               >
                                 <HugeiconsIcon icon={RefreshCcwIcon} />
                               </Button>

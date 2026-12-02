@@ -23,7 +23,7 @@ export function PasswordInput({
       {props.value && (
         <InputGroupAddon align="inline-end">
           <InputGroupButton
-            onClick={() => setIsPasswordVisible(!isPasswordVisible)}
+            onPress={() => setIsPasswordVisible(!isPasswordVisible)}
           >
             <HugeiconsIcon
               icon={isPasswordVisible ? ViewOffSlashIcon : ViewIcon}
