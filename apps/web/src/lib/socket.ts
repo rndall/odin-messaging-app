@@ -13,6 +13,7 @@ export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
     auth: (cb) => {
       cb({ token: getToken() })
     },
+    autoConnect: false,
   }
 )
 

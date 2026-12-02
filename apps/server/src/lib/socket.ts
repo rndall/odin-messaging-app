@@ -42,8 +42,6 @@ export const setupSocket = (server: HTTPServer): SocketServer => {
   io.on("connection", (socket) => {
     registerConversationHandlers(socket)
     registerMessageHandlers(io, socket)
-
-    console.log("CONNECTED:", socket.id)
   })
 
   return io

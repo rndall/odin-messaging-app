@@ -8,6 +8,7 @@ import {
 import type { Request, Response } from "express"
 import createHttpError from "http-errors"
 
+import { db } from "@workspace/db"
 import { createUser, generateToken, loginUser } from "../utils/auth.ts"
 import { makeValidatedEndpoint } from "../utils/endpoint.ts"
 
@@ -43,6 +44,24 @@ export const login = makeValidatedEndpoint(
   }
 )
 
-export const getMe = (req: Request, res: Response<AuthUserReturn>) => {
-  res.json(req.user)
+export const getMe = async (req: Request, res: Response<AuthUserReturn>) => {
+  const user = await db.query.users.findFirst({
+    columns: { id: true, username: true },
+    with: {
+      profileInfo: {
+        columns: {
+          displayName: true,
+          avatarUrl: true,
+          bio: true,
+        },
+      },
+    },
+    where: { id: req.user!.id },
+  })
+
+  if (!user) {
+    throw createHttpError(401)
+  }
+
+  res.json(user)
 }

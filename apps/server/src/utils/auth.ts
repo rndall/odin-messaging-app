@@ -1,10 +1,5 @@
 import { db, users } from "@workspace/db"
-import {
-  authUserReturnSchema,
-  type AuthUserReturn,
-  type Login,
-  type Register,
-} from "@workspace/shared"
+import { userSchema, type Login, type Register } from "@workspace/shared"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 
@@ -13,10 +8,10 @@ import type { User } from "../types/users.ts"
 
 export const generateToken = (user: User) => jwt.sign(user, env.JWT_SECRET)
 
-export const verifyToken = (token: string): AuthUserReturn | null => {
+export const verifyToken = (token: string): User | null => {
   try {
     const decoded = jwt.verify(token, env.JWT_SECRET)
-    const result = authUserReturnSchema.safeParse(decoded)
+    const result = userSchema.safeParse(decoded)
 
     return result.success ? result.data : null
   } catch {

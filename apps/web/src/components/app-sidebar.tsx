@@ -9,6 +9,7 @@ import {
   SidebarHeader,
 } from "@workspace/ui/components/sidebar"
 import ChatHeader from "./chat-header"
+import NavUser from "./nav-user"
 
 const route = getRouteApi("/_authed")
 
@@ -17,6 +18,7 @@ export function AppSidebar() {
   const { data: conversations } = useSuspenseQuery(
     context.conversationsQueryOptions
   )
+  const { data: user } = useSuspenseQuery(context.meQueryOptions)
 
   return (
     <Sidebar>
@@ -26,7 +28,9 @@ export function AppSidebar() {
       <SidebarContent>
         <NavConversations conversations={conversations} />
       </SidebarContent>
-      <SidebarFooter />
+      <SidebarFooter>
+        <NavUser user={user} />
+      </SidebarFooter>
     </Sidebar>
   )
 }

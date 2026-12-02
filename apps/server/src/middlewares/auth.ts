@@ -5,7 +5,7 @@ import { verifyToken } from "../utils/auth.ts"
 
 export const authenticate = (
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ) => {
   const authHeader = req.headers.authorization

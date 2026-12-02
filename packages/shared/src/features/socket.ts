@@ -1,4 +1,4 @@
-import type { AuthUserReturn } from "./auth.ts"
+import type { User } from "./auth.ts"
 import type {
   ConversationParams,
   Messages,
@@ -29,5 +29,5 @@ export interface ClientToServerEvents {
 export interface InterServerEvents {}
 
 export interface SocketData {
-  user: AuthUserReturn
+  user: User
 }

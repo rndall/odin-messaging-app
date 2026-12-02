@@ -117,7 +117,11 @@ export default function ConversationMessages() {
                 {timeline.map((item) => {
                   if (item.type === "sent") {
                     const message = item.message
-                    const senderText = getUserText(message.sender)
+                    const senderText = getUserText({
+                      username: message.sender.username,
+                      displayName:
+                        message.sender.profileInfo?.displayName ?? null,
+                    })
                     const isOwn = message.sender.id === me.id
 
                     return (
@@ -188,78 +192,6 @@ export default function ConversationMessages() {
                     </MessageScrollerItem>
                   )
                 })}
-
-                {/* {messages.map((message) => {
-                  const senderText = getUserText(message.sender)
-                  const isOwn = message.sender.id === me.id
-
-                  return (
-                    <MessageScrollerItem
-                      key={message.id}
-                      messageId={message.id}
-                    >
-                      <Message align={isOwn ? "end" : "start"}>
-                        {!isOwn && (
-                          <MessageAvatar>
-                            <Avatar size="sm">
-                              <AvatarImage
-                                src={
-                                  message.sender.profileInfo?.avatarUrl ??
-                                  undefined
-                                }
-                                alt={senderText}
-                              />
-                              <AvatarFallback>
-                                {getFirstTwoInitials(senderText)}
-                              </AvatarFallback>
-                            </Avatar>
-                          </MessageAvatar>
-                        )}
-                        <MessageContent>
-                          {!isOwn && conversation.type === "group" && (
-                            <MessageHeader>{senderText}</MessageHeader>
-                          )}
-                          <Bubble
-                            variant={isOwn ? "default" : "secondary"}
-                            align={isOwn ? "end" : "start"}
-                          >
-                            <BubbleContent>{message.content}</BubbleContent>
-                          </Bubble>
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-                  )
-                })} */}
-
-                {/* Optimistic messages */}
-                {/* {optimisticMessages.map((msg) => {
-                  return (
-                    <MessageScrollerItem key={msg.id} messageId={msg.id}>
-                      <Message align="end">
-                        <MessageContent>
-                          <Bubble variant="default" align="end">
-                            <BubbleContent>{msg.content}</BubbleContent>
-                          </Bubble>
-                          {msg.status === "error" && (
-                            <MessageFooter className="gap-2">
-                              <span className="font-normal text-destructive">
-                                Coudn't send
-                              </span>
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label="Retry"
-                                onClick={() => retrySendMessage(msg)}
-                              >
-                                <HugeiconsIcon icon={RefreshCcwIcon} />
-                              </Button>
-                            </MessageFooter>
-                          )}
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-                  )
-                })} */}
 
                 {hasNextPage && (
                   <div className="relative order-first grid h-8 place-items-center">

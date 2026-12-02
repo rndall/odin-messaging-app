@@ -1,8 +1,19 @@
 import z from "zod"
 
-export const authUserReturnSchema = z.object({
+export const userSchema = z.object({
   id: z.number(),
   username: z.string(),
+})
+export type User = z.infer<typeof userSchema>
+
+export const authUserReturnSchema = userSchema.extend({
+  profileInfo: z
+    .object({
+      displayName: z.string().nullable(),
+      avatarUrl: z.string().nullable(),
+      bio: z.string().nullable(),
+    })
+    .nullable(),
 })
 export type AuthUserReturn = z.infer<typeof authUserReturnSchema>
 
@@ -25,7 +36,7 @@ export type Register = z.infer<typeof registerSchema>
 
 export const registerReturnSchema = z.object({
   message: z.string(),
-  user: authUserReturnSchema,
+  user: userSchema,
 })
 export type RegisterReturn = z.infer<typeof registerReturnSchema>
 
@@ -38,7 +49,7 @@ export type Login = z.infer<typeof loginSchema>
 
 export const loginReturnSchema = z.object({
   message: z.string(),
-  user: authUserReturnSchema,
+  user: userSchema,
   token: z.string(),
 })
 export type LoginReturn = z.infer<typeof loginReturnSchema>

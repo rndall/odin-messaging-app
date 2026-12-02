@@ -49,7 +49,14 @@ export const getDisplay = (conversation: ConversationRow) => {
     return {
       title:
         conversation.name ??
-        conversation.users.map((user) => getUserText(user)).join(", "),
+        conversation.users
+          .map((user) =>
+            getUserText({
+              username: user.username,
+              displayName: user.profileInfo?.displayName ?? null,
+            })
+          )
+          .join(", "),
       avatarUrl: null,
     }
   }
@@ -59,7 +66,10 @@ export const getDisplay = (conversation: ConversationRow) => {
     throw new Error("Direct conversation must have exactly one other user")
 
   return {
-    title: getUserText(otherUser),
+    title: getUserText({
+      username: otherUser.username,
+      displayName: otherUser.profileInfo?.displayName ?? null,
+    }),
     avatarUrl: otherUser.profileInfo?.avatarUrl ?? null,
   }
 }

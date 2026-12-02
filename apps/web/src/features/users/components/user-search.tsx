@@ -82,7 +82,10 @@ export default function UserSearch() {
 
           const user = users?.find((u) => u.id === value)
           if (!user) return
-          const inputValue = getUserText(user)
+          const inputValue = getUserText({
+            username: user.username,
+            displayName: user.profileInfo?.displayName ?? null,
+          })
 
           startOrGetConvo(
             { toUserId: value },
@@ -118,40 +121,49 @@ export default function UserSearch() {
             )}
           >
             {!isUsersPending &&
-              users.map((user) => (
-                <ComboboxItem
-                  key={user.id}
-                  id={user.id}
-                  textValue={getUserText(user)}
-                  loading={
-                    isConvoPending && convoVariables.toUserId === user.id
-                  }
-                >
-                  <Item size="xs">
-                    <ItemMedia>
-                      <Avatar>
-                        <AvatarImage
-                          src={user.profileInfo?.avatarUrl ?? undefined}
-                          alt={getUserText(user)}
-                        />
-                        <AvatarFallback>
-                          {getFirstTwoInitials(getUserText(user))}
-                        </AvatarFallback>
-                      </Avatar>
-                    </ItemMedia>
-                    <ItemContent>
-                      {!user.profileInfo?.displayName ? (
-                        <ItemTitle>{user.username}</ItemTitle>
-                      ) : (
-                        <>
-                          <ItemTitle>{user.profileInfo.displayName}</ItemTitle>
-                          <ItemDescription>{user.username}</ItemDescription>
-                        </>
-                      )}
-                    </ItemContent>
-                  </Item>
-                </ComboboxItem>
-              ))}
+              users.map((user) => {
+                const userText = getUserText({
+                  username: user.username,
+                  displayName: user.profileInfo?.displayName ?? null,
+                })
+
+                return (
+                  <ComboboxItem
+                    key={user.id}
+                    id={user.id}
+                    textValue={userText}
+                    loading={
+                      isConvoPending && convoVariables.toUserId === user.id
+                    }
+                  >
+                    <Item size="xs">
+                      <ItemMedia>
+                        <Avatar>
+                          <AvatarImage
+                            src={user.profileInfo?.avatarUrl ?? undefined}
+                            alt={userText}
+                          />
+                          <AvatarFallback>
+                            {getFirstTwoInitials(userText)}
+                          </AvatarFallback>
+                        </Avatar>
+                      </ItemMedia>
+                      <ItemContent>
+                        {!user.profileInfo?.displayName ? (
+                          <ItemTitle>{user.username}</ItemTitle>
+                        ) : (
+                          <>
+                            <ItemTitle>
+                              {user.profileInfo.displayName}
+                            </ItemTitle>
+                            <ItemDescription>{user.username}</ItemDescription>
+                          </>
+                        )}
+                      </ItemContent>
+                    </Item>
+                  </ComboboxItem>
+                )
+              })}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>

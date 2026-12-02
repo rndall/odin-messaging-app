@@ -1,9 +1,9 @@
-import type { AuthUserReturn } from "@workspace/shared"
+import type { User } from "./users.ts"
 
 declare global {
   namespace Express {
     interface Request {
-      user?: AuthUserReturn
+      user?: User
     }
   }
 }

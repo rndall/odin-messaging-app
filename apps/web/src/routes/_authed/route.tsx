@@ -4,7 +4,9 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { authQueries } from "@/features/auth/queries"
 import { isAuthenticated } from "@/features/auth/utils"
 import { conversationQueries } from "@/features/conversations/queries"
+import { socket } from "@/lib/socket"
 import { SidebarProvider } from "@workspace/ui/components/sidebar"
+import { useEffect } from "react"
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: ({ location }) => {
@@ -35,6 +37,13 @@ export const Route = createFileRoute("/_authed")({
 })
 
 function RouteComponent() {
+  useEffect(() => {
+    socket.connect()
+    return () => {
+      socket.disconnect()
+    }
+  }, [])
+
   return (
     <SidebarProvider className="h-svh" open={true}>
       <AppSidebar />
