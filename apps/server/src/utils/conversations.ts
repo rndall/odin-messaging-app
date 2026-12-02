@@ -12,6 +12,10 @@ const findConversationRows = (userId: number) =>
   db.query.conversations.findMany({
     columns: conversationColumns,
     where: { users: { id: userId } },
+    orderBy: {
+      messages: { createdAt: "desc(max)" },
+      id: "desc",
+    },
     with: {
       users: {
         where: { id: { ne: userId } },
