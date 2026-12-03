@@ -119,8 +119,7 @@ export default function ConversationMessages() {
                     const message = item.message
                     const senderText = getUserText({
                       username: message.sender.username,
-                      displayName:
-                        message.sender.profileInfo?.displayName ?? null,
+                      displayName: message.sender.profileInfo.displayName,
                     })
                     const isOwn = message.sender.id === me.id
 
@@ -135,7 +134,7 @@ export default function ConversationMessages() {
                               <Avatar size="sm">
                                 <AvatarImage
                                   src={
-                                    message.sender.profileInfo?.avatarUrl ??
+                                    message.sender.profileInfo.avatarUrl ??
                                     undefined
                                   }
                                   alt={senderText}

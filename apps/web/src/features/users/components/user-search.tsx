@@ -84,7 +84,7 @@ export default function UserSearch() {
           if (!user) return
           const inputValue = getUserText({
             username: user.username,
-            displayName: user.profileInfo?.displayName ?? null,
+            displayName: user.profileInfo.displayName,
           })
 
           startOrGetConvo(
@@ -124,7 +124,7 @@ export default function UserSearch() {
               users.map((user) => {
                 const userText = getUserText({
                   username: user.username,
-                  displayName: user.profileInfo?.displayName ?? null,
+                  displayName: user.profileInfo.displayName,
                 })
 
                 return (
@@ -140,7 +140,7 @@ export default function UserSearch() {
                       <ItemMedia>
                         <Avatar>
                           <AvatarImage
-                            src={user.profileInfo?.avatarUrl ?? undefined}
+                            src={user.profileInfo.avatarUrl ?? undefined}
                             alt={userText}
                           />
                           <AvatarFallback>
@@ -149,7 +149,7 @@ export default function UserSearch() {
                         </Avatar>
                       </ItemMedia>
                       <ItemContent>
-                        {!user.profileInfo?.displayName ? (
+                        {!user.profileInfo.displayName ? (
                           <ItemTitle>{user.username}</ItemTitle>
                         ) : (
                           <>

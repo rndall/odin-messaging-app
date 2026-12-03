@@ -105,6 +105,7 @@ export const relations = defineRelations(
       profileInfo: r.one.profileInfo({
         from: r.users.id,
         to: r.profileInfo.userId,
+        optional: false,
       }),
       conversations: r.many.conversations({
         from: r.users.id.through(r.usersToConversations.userId),

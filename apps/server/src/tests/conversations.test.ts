@@ -3,6 +3,7 @@ import request from "supertest"
 import {
   conversations,
   db,
+  eq,
   messages,
   profileInfo,
   users,
@@ -141,11 +142,13 @@ describe("Conversations", () => {
       const user = await seedUser("user")
       const other = await seedUser("other")
 
-      await db.insert(profileInfo).values({
-        userId: other.id,
-        displayName: "Other Name",
-        avatarUrl: "https://example.com/avatar.png",
-      })
+      await db
+        .update(profileInfo)
+        .set({
+          displayName: "Other Name",
+          avatarUrl: "https://example.com/avatar.png",
+        })
+        .where(eq(profileInfo.userId, other.id))
 
       await startConversation(generateToken(user), { toUserId: other.id })
 

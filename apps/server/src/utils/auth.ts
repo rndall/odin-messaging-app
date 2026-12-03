@@ -1,8 +1,8 @@
-import { db, users } from "@workspace/db"
-import { userSchema, type Login, type Register } from "@workspace/shared"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 
+import { db, profileInfo, users } from "@workspace/db"
+import { userSchema, type Login, type Register } from "@workspace/shared"
 import { env } from "../env.ts"
 import type { User } from "../types/users.ts"
 
@@ -25,11 +25,19 @@ export const createUser = async ({
 }: Omit<Register, "confirmPassword">) => {
   const passwordHash = await bcrypt.hash(password, 10)
 
-  const [user] = await db
-    .insert(users)
-    .values({ username, passwordHash })
-    .onConflictDoNothing({ target: users.username })
-    .returning({ id: users.id, username: users.username })
+  const user = await db.transaction(async (tx) => {
+    const [user] = await tx
+      .insert(users)
+      .values({ username, passwordHash })
+      .onConflictDoNothing({ target: users.username })
+      .returning({ id: users.id, username: users.username })
+
+    if (!user) return
+
+    await tx.insert(profileInfo).values({ userId: user.id })
+
+    return user
+  })
 
   return user
 }

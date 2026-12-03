@@ -7,13 +7,11 @@ export const userSchema = z.object({
 export type User = z.infer<typeof userSchema>
 
 export const authUserReturnSchema = userSchema.extend({
-  profileInfo: z
-    .object({
-      displayName: z.string().nullable(),
-      avatarUrl: z.string().nullable(),
-      bio: z.string().nullable(),
-    })
-    .nullable(),
+  profileInfo: z.object({
+    displayName: z.string().nullable(),
+    avatarUrl: z.string().nullable(),
+    bio: z.string().nullable(),
+  }),
 })
 export type AuthUserReturn = z.infer<typeof authUserReturnSchema>
 

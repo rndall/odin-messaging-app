@@ -53,7 +53,7 @@ export const getDisplay = (conversation: ConversationRow) => {
           .map((user) =>
             getUserText({
               username: user.username,
-              displayName: user.profileInfo?.displayName ?? null,
+              displayName: user.profileInfo.displayName ?? null,
             })
           )
           .join(", "),
@@ -68,9 +68,9 @@ export const getDisplay = (conversation: ConversationRow) => {
   return {
     title: getUserText({
       username: otherUser.username,
-      displayName: otherUser.profileInfo?.displayName ?? null,
+      displayName: otherUser.profileInfo.displayName,
     }),
-    avatarUrl: otherUser.profileInfo?.avatarUrl ?? null,
+    avatarUrl: otherUser.profileInfo.avatarUrl,
   }
 }
 

@@ -11,7 +11,7 @@ interface MessageRow {
     profileInfo: {
       displayName: string | null
       avatarUrl: string | null
-    } | null
+    }
   }
 }
 
@@ -23,11 +23,9 @@ export const toMessage = (message: MessageRow): Messages => ({
   sender: {
     id: message.sender.id,
     username: message.sender.username,
-    profileInfo: message.sender.profileInfo
-      ? {
-          displayName: message.sender.profileInfo.displayName,
-          avatarUrl: message.sender.profileInfo.avatarUrl,
-        }
-      : null,
+    profileInfo: {
+      displayName: message.sender.profileInfo.displayName,
+      avatarUrl: message.sender.profileInfo.avatarUrl,
+    },
   },
 })
