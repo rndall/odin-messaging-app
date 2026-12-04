@@ -5,7 +5,9 @@ import {
   PencilEdit01Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useState } from "react"
 
+import EditProfileDialog from "@/features/users/components/edit-profile-dialog"
 import type { AuthUserReturn } from "@workspace/shared"
 import { getFirstTwoInitials, getUserText } from "@workspace/shared/utils"
 import {
@@ -29,11 +31,14 @@ import {
 } from "@workspace/ui/components/sidebar"
 
 export default function NavUser({ user }: { user: AuthUserReturn }) {
+  const [isMenuOpen, setMenuOpen] = useState(false)
+  const [isProfileOpen, setProfileOpen] = useState(false)
+
   const userText = getUserText({
     username: user.username,
-    displayName: user.profileInfo?.displayName ?? null,
+    displayName: user.profileInfo.displayName,
   })
-  const avatarUrl = user.profileInfo?.avatarUrl ?? undefined
+  const avatarUrl = user.profileInfo.avatarUrl ?? undefined
   const userInitials = getFirstTwoInitials(userText)
 
   const logout = useLogout()
@@ -41,7 +46,7 @@ export default function NavUser({ user }: { user: AuthUserReturn }) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenuTrigger>
+        <DropdownMenuTrigger isOpen={isMenuOpen} onOpenChange={setMenuOpen}>
           <SidebarMenuButton
             size="lg"
             className="data-pressed:bg-sidebar-accent data-pressed:text-sidebar-accent-foreground"
@@ -50,12 +55,10 @@ export default function NavUser({ user }: { user: AuthUserReturn }) {
               <AvatarImage src={avatarUrl} alt={userText} />
               <AvatarFallback>{userInitials}</AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.username}</span>
-              <span className="truncate text-xs">
-                {user.profileInfo?.displayName}
-              </span>
-            </div>
+            <UserDetails
+              displayName={user.profileInfo.displayName}
+              username={user.username}
+            />
             <HugeiconsIcon icon={ChevronsDownUpIcon} />
           </SidebarMenuButton>
           <DropdownMenu placement="end" className="min-w-56">
@@ -67,16 +70,20 @@ export default function NavUser({ user }: { user: AuthUserReturn }) {
                       <AvatarImage src={avatarUrl} alt={userText} />
                       <AvatarFallback>{userInitials}</AvatarFallback>
                     </Avatar>
-                    <div className="grid flex-1 text-left text-sm leading-tight">
-                      <span className="truncate font-medium">
-                        {user.username}
-                      </span>
-                      <span className="truncate text-xs">
-                        {user.profileInfo?.displayName}
-                      </span>
-                    </div>
+                    <UserDetails
+                      displayName={user.profileInfo.displayName}
+                      username={user.username}
+                    />
                   </div>
-                  <Button variant="ghost" size="icon-sm">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Edit profile"
+                    onPress={() => {
+                      setMenuOpen(false)
+                      setProfileOpen(true)
+                    }}
+                  >
                     <HugeiconsIcon icon={PencilEdit01Icon} />
                   </Button>
                 </div>
@@ -91,7 +98,33 @@ export default function NavUser({ user }: { user: AuthUserReturn }) {
             </DropdownMenuGroup>
           </DropdownMenu>
         </DropdownMenuTrigger>
+        <EditProfileDialog
+          user={user}
+          isOpen={isProfileOpen}
+          onOpenChange={setProfileOpen}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
+  )
+}
+
+function UserDetails({
+  displayName,
+  username,
+}: {
+  displayName: string | null
+  username: string
+}) {
+  return (
+    <div className="grid flex-1 text-left text-sm leading-tight">
+      {displayName ? (
+        <>
+          <span className="truncate font-medium">{displayName}</span>
+          <span className="truncate text-xs">{username}</span>
+        </>
+      ) : (
+        <span className="truncate font-medium">{username}</span>
+      )}
+    </div>
   )
 }

@@ -26,7 +26,7 @@ export const apiUrl = (path: string, query?: Record<string, unknown>) => {
 
 export const parseJson = async <T>(
   res: Response,
-  schema: ZodType<T>
+  schema?: ZodType<T>
 ): Promise<T> => {
   if (!res.ok) {
     const body = ApiErrorSchema.safeParse(await res.json().catch(() => null))
@@ -44,6 +44,10 @@ export const parseJson = async <T>(
     data = text ? JSON.parse(text) : undefined
   } catch {
     throw new ApiError("Invalid response from server", res.status)
+  }
+
+  if (!schema) {
+    return data as T
   }
 
   const result = schema.safeParse(data)

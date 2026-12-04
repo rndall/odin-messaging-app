@@ -36,5 +36,5 @@ export function useOnNewMessage(conversationId: string) {
     return () => {
       socket.off("newMessage", onNewMessage)
     }
-  }, [conversationId])
+  }, [conversationId, queryClient])
 }
