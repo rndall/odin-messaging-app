@@ -1,14 +1,12 @@
 import {
   loginSchema,
   registerSchema,
-  type AuthUserReturn,
   type LoginReturn,
   type RegisterReturn,
 } from "@workspace/shared"
-import type { Request, Response } from "express"
+import type { Response } from "express"
 import createHttpError from "http-errors"
 
-import { db } from "@workspace/db"
 import { createUser, generateToken, loginUser } from "../utils/auth.ts"
 import { makeValidatedEndpoint } from "../utils/endpoint.ts"
 
@@ -43,25 +41,3 @@ export const login = makeValidatedEndpoint(
     res.json({ message: "Login successful", user, token })
   }
 )
-
-export const getMe = async (req: Request, res: Response<AuthUserReturn>) => {
-  const user = await db.query.users.findFirst({
-    columns: { id: true, username: true },
-    with: {
-      profileInfo: {
-        columns: {
-          displayName: true,
-          avatarUrl: true,
-          bio: true,
-        },
-      },
-    },
-    where: { id: req.user!.id },
-  })
-
-  if (!user) {
-    throw createHttpError(401)
-  }
-
-  res.json(user)
-}

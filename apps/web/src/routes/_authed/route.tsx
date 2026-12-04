@@ -1,9 +1,9 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { authQueries } from "@/features/auth/queries"
 import { isAuthenticated } from "@/features/auth/utils"
 import { conversationQueries } from "@/features/conversations/queries"
+import { userQueries } from "@/features/users/queries"
 import { socket } from "@/lib/socket"
 import { SidebarProvider } from "@workspace/ui/components/sidebar"
 import { useEffect } from "react"
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authed")({
     }
   },
   context: () => ({
-    meQueryOptions: authQueries.me(),
+    meQueryOptions: userQueries.me(),
     conversationsQueryOptions: conversationQueries.list(),
   }),
   loader: ({ context }) => {

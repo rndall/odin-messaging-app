@@ -26,6 +26,7 @@ export const profileInfo = snakeCase.table("profile_info", {
     .references(() => users.id, { onDelete: "cascade" }),
   displayName: varchar({ length: 128 }),
   avatarUrl: text(),
+  avatarPath: text(),
   bio: varchar({ length: 250 }),
 })
 

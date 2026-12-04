@@ -1,0 +1,1 @@
+ALTER TABLE "profile_info" ADD COLUMN "avatar_path" text;

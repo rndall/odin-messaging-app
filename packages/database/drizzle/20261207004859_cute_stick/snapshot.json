@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "369a092b-0305-46c2-9ccf-5f6a6a602c2a",
+  "prevIds": [
+    "39d36185-4e9e-4d84-9e2b-5e58b3782e2f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "profile_info",
+        "avatar_path"
+      ],
+      "writes": [
+        "s|col|public.profile_info.avatar_path",
+        "n|col|public.profile_info.avatar_path",
+        "e|col|public.profile_info.avatar_path"
+      ],
+      "reads": [
+        "n|tbl|public.profile_info",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "profile_info",
+        "name": "avatar_path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
