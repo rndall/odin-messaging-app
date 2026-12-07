@@ -1,6 +1,7 @@
 import { useMutationState } from "@tanstack/react-query"
 
 import { SidebarMenuButtonLink } from "@/components/link-button"
+import { useNow } from "@/hooks/use-now"
 import { getDateDistance } from "@/utils/date"
 import type { ConversationsResponse, SendMessageBody } from "@workspace/shared"
 import { getFirstTwoInitials } from "@workspace/shared/utils"
@@ -20,6 +21,8 @@ export default function NavConversations({
 }: {
   conversations: ConversationsResponse[]
 }) {
+  const now = useNow()
+
   const variables = useMutationState({
     filters: { mutationKey: ["sendMessage"], status: "pending" },
     select: (mutation) => mutation.state.variables as SendMessageBody,
@@ -65,7 +68,7 @@ export default function NavConversations({
                             ·{" "}
                             {getDateDistance(
                               new Date(conversation.lastMessage.createdAt),
-                              new Date()
+                              new Date(now)
                             )}
                           </span>
                         )}

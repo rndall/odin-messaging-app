@@ -21,7 +21,9 @@ export default function ConversationHeader() {
     <div className="p-4 shadow-md">
       <div className="flex items-center gap-3">
         <Avatar>
-          <AvatarImage src={conversation.display.avatarUrl ?? undefined} />
+          {conversation.display.avatarUrl && (
+            <AvatarImage src={conversation.display.avatarUrl} />
+          )}
           <AvatarFallback>
             {getFirstTwoInitials(conversation.display.title)}
           </AvatarFallback>

@@ -7,6 +7,8 @@ import { getRouteApi } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { useOnInView } from "react-intersection-observer"
 
+import { useNow } from "@/hooks/use-now"
+import { getDateDistance } from "@/utils/date"
 import { RefreshCcwIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { SendMessageBody } from "@workspace/shared"
@@ -114,7 +116,7 @@ export default function ConversationMessages() {
           <MessageScroller>
             <MessageScrollerViewport ref={setRoot}>
               <MessageScrollerContent className="justify-end px-4 pb-4">
-                {timeline.map((item) => {
+                {timeline.map((item, i) => {
                   if (item.type === "sent") {
                     const message = item.message
                     const senderText = getUserText({
@@ -122,6 +124,7 @@ export default function ConversationMessages() {
                       displayName: message.sender.profileInfo.displayName,
                     })
                     const isOwn = message.sender.id === me.id
+                    const isMostRecent = i === timeline.length - 1
 
                     return (
                       <MessageScrollerItem
@@ -155,6 +158,9 @@ export default function ConversationMessages() {
                             >
                               <BubbleContent>{message.content}</BubbleContent>
                             </Bubble>
+                            {isOwn && isMostRecent && (
+                              <SentFooter createdAt={message.createdAt} />
+                            )}
                           </MessageContent>
                         </Message>
                       </MessageScrollerItem>
@@ -209,5 +215,22 @@ export default function ConversationMessages() {
         </MessageScrollerProvider>
       )}
     </div>
+  )
+}
+
+function SentFooter({ createdAt }: { createdAt: string }) {
+  const now = useNow()
+  const sentAt = new Date(createdAt)
+  const isMoreThanMinuteAgo = Math.abs(now - sentAt.getTime()) >= 60 * 1000
+  const isMoreThanWeekAgo =
+    Math.abs(now - sentAt.getTime()) >= 7 * 24 * 60 * 60 * 1000
+
+  return (
+    <MessageFooter>
+      Sent{" "}
+      {isMoreThanMinuteAgo && !isMoreThanWeekAgo && (
+        <>{getDateDistance(sentAt, new Date(now))} ago</>
+      )}
+    </MessageFooter>
   )
 }
