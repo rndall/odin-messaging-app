@@ -1,6 +1,7 @@
 import type { ZodType } from "zod"
 
 import { env } from "@/env"
+import { removeToken } from "@/features/auth/utils"
 import { ApiErrorSchema } from "@workspace/shared"
 
 export class ApiError extends Error {
@@ -26,9 +27,22 @@ export const apiUrl = (path: string, query?: Record<string, unknown>) => {
 
 export const parseJson = async <T>(
   res: Response,
-  schema?: ZodType<T>
+  schema?: ZodType<T>,
+  options: { skipUnauthorizedRedirect?: boolean } = {
+    skipUnauthorizedRedirect: false,
+  }
 ): Promise<T> => {
   if (!res.ok) {
+    if (res.status === 401 && !options.skipUnauthorizedRedirect) {
+      removeToken()
+      const loginUrl = new URL("/login", window.location.origin)
+      loginUrl.searchParams.set(
+        "redirect",
+        `${window.location.pathname}${window.location.search}${window.location.hash}`
+      )
+      window.location.replace(loginUrl.toString())
+    }
+
     const body = ApiErrorSchema.safeParse(await res.json().catch(() => null))
     throw new ApiError(
       body.success

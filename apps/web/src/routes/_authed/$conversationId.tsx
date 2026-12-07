@@ -6,6 +6,7 @@ import ConversationMessages from "@/features/conversations/components/conversati
 import { useJoinConversation } from "@/features/conversations/hooks/use-join-conversation"
 import { useOnNewMessage } from "@/features/conversations/hooks/use-on-new-message"
 import { conversationQueries } from "@/features/conversations/queries"
+import { ApiError } from "@/utils/api"
 
 export const Route = createFileRoute("/_authed/$conversationId")({
   context: ({ params }) => ({
@@ -13,10 +14,19 @@ export const Route = createFileRoute("/_authed/$conversationId")({
     messagesQueryOptions: conversationQueries.messages(params.conversationId),
   }),
   loader: async ({ context }) => {
-    context.queryClient.query({
-      ...context.conversationQueryOptions,
-      staleTime: "static",
-    })
+    try {
+      await context.queryClient.query({
+        ...context.conversationQueryOptions,
+        staleTime: "static",
+      })
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        throw Route.redirect({ to: "/" })
+      }
+
+      throw err
+    }
+
     context.queryClient.infiniteQuery({
       ...context.messagesQueryOptions,
       staleTime: "static",

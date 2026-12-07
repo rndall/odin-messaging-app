@@ -13,7 +13,7 @@ export const login = async (body: Login) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   })
-  return parseJson(res, loginReturnSchema)
+  return parseJson(res, loginReturnSchema, { skipUnauthorizedRedirect: true })
 }
 
 export const register = async (body: Register) => {
@@ -22,5 +22,7 @@ export const register = async (body: Register) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   })
-  return parseJson(res, registerReturnSchema)
+  return parseJson(res, registerReturnSchema, {
+    skipUnauthorizedRedirect: true,
+  })
 }

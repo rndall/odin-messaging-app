@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
+import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { useEffect } from "react"
 
 import { AppSidebar } from "@/components/app-sidebar"
 import { isAuthenticated } from "@/features/auth/utils"
@@ -6,12 +7,11 @@ import { conversationQueries } from "@/features/conversations/queries"
 import { userQueries } from "@/features/users/queries"
 import { socket } from "@/lib/socket"
 import { SidebarProvider } from "@workspace/ui/components/sidebar"
-import { useEffect } from "react"
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: ({ location }) => {
     if (!isAuthenticated()) {
-      throw redirect({
+      throw Route.redirect({
         to: "/login",
         search: {
           redirect: location.href,
