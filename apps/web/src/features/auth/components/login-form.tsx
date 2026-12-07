@@ -30,7 +30,12 @@ export function LoginForm({
 }: React.ComponentProps<"div">) {
   const router = useRouter()
   const { redirect } = route.useSearch()
-  const { mutate: login, isPending } = useLoginMutation()
+  const {
+    mutate: login,
+    isPending,
+    error,
+    reset: resetLogin,
+  } = useLoginMutation()
 
   const form = useForm({
     defaultValues: {
@@ -46,6 +51,13 @@ export function LoginForm({
           router.history.push(redirect ?? "/")
         },
       })
+    },
+    listeners: {
+      onChange: () => {
+        if (error) {
+          resetLogin()
+        }
+      },
     },
   })
 
@@ -106,11 +118,11 @@ export function LoginForm({
                       <div className="flex items-center">
                         <FieldLabel htmlFor={field.name}>Password</FieldLabel>
                         {/* <a
-                    href="#"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </a> */}
+                          href="#"
+                          className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
+                        >
+                          Forgot your password?
+                        </a> */}
                       </div>
                       <PasswordInput
                         id={field.name}
@@ -128,6 +140,11 @@ export function LoginForm({
                   )
                 }}
               />
+              {error && (
+                <Field>
+                  <FieldError>{error.message}</FieldError>
+                </Field>
+              )}
               <Field>
                 <Button loading={isPending} loadingPosition="end" type="submit">
                   Login
