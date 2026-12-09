@@ -1,3 +1,4 @@
+import { afterAll, beforeEach, describe, expect, test } from "@jest/globals"
 import request from "supertest"
 
 import {
@@ -103,6 +104,16 @@ describe("Users", () => {
         expect(res.status).toBe(200)
         expect(res.body).toMatchObject(response)
       })
+
+      test.each([{ limit: 101 }, { limit: -1 }, { limit: "abc" }])(
+        "returns 422 with invalid limit $limit",
+        async ({ limit }) => {
+          const res = await getUsers().query({ limit })
+
+          expect(res.headers["content-type"]).toMatch(/json/)
+          expect(res.status).toBe(422)
+        }
+      )
     })
 
     describeUnauthorized(() => request(app).get("/api/users"))
