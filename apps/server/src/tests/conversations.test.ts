@@ -1,4 +1,11 @@
-import { afterAll, beforeEach, describe, expect, test } from "@jest/globals"
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from "@jest/globals"
 import request from "supertest"
 
 import {
@@ -12,12 +19,23 @@ import {
 } from "@workspace/db"
 import type {
   ConversationsResponse,
+  Message,
   StartOrGetConvoResponse,
 } from "@workspace/shared"
 import { getDirectKey } from "@workspace/shared/utils"
-import { app } from "../app.ts"
 import { createUser, generateToken } from "../utils/auth.ts"
 import { describeUnauthorized } from "./utils/auth.ts"
+
+const emit = jest.fn()
+const to = jest.fn<(conversationId: string) => { emit: typeof emit }>(() => ({
+  emit,
+}))
+
+jest.unstable_mockModule("../lib/socket.ts", () => ({
+  getIO: () => ({ to }),
+}))
+
+const { app } = await import("../app.ts")
 
 describe("Conversations", () => {
   beforeEach(async () => {
@@ -45,6 +63,26 @@ describe("Conversations", () => {
       .post("/api/conversations")
       .set("Authorization", `Bearer ${token}`)
       .send(body)
+
+  const sendMessage = (token: string, conversationId: string, body: object) =>
+    request(app)
+      .post(`/api/conversations/${conversationId}/messages`)
+      .set("Authorization", `Bearer ${token}`)
+      .send(body)
+
+  const seedConversation = async () => {
+    const user = await seedUser("user")
+    const other = await seedUser("other")
+    const token = generateToken(user)
+    const created = await startConversation(token, { toUserId: other.id })
+
+    return {
+      user,
+      other,
+      token,
+      conversationId: (created.body as StartOrGetConvoResponse).id,
+    }
+  }
 
   describe("get conversations route", () => {
     const getConversations = (token: string) =>
@@ -487,6 +525,147 @@ describe("Conversations", () => {
 
     describeUnauthorized(() =>
       request(app).get(`/api/conversations/${crypto.randomUUID()}`)
+    )
+  })
+
+  describe("send message route", () => {
+    test("sends a message and returns it", async () => {
+      const { user, token, conversationId } = await seedConversation()
+      const id = crypto.randomUUID()
+
+      const res = await sendMessage(token, conversationId, {
+        id,
+        content: "hello",
+      })
+
+      expect(res.headers["content-type"]).toMatch(/json/)
+      expect(res.status).toBe(201)
+      expect(res.body).toStrictEqual({
+        id,
+        content: "hello",
+        createdAt: expect.any(String),
+        editedAt: null,
+        sender: {
+          id: user.id,
+          username: "user",
+          profileInfo: { displayName: null, avatarUrl: null },
+        },
+      })
+
+      const stored = await db.query.messages.findFirst({ where: { id } })
+
+      expect(stored).toMatchObject({
+        id,
+        content: "hello",
+        conversationId,
+        senderId: user.id,
+      })
+      expect(to).toHaveBeenCalledWith(conversationId)
+      expect(emit).toHaveBeenCalledWith("newMessage", res.body)
+    })
+
+    test("generates an id when one is not provided", async () => {
+      const { token, conversationId } = await seedConversation()
+
+      const res = await sendMessage(token, conversationId, {
+        content: "hello",
+      })
+
+      expect(res.status).toBe(201)
+
+      const message = res.body as Message
+      const stored = await db.query.messages.findFirst({
+        where: { id: message.id },
+      })
+
+      expect(message.id).toEqual(expect.any(String))
+      expect(stored?.conversationId).toBe(conversationId)
+    })
+
+    test("trims message content", async () => {
+      const { user, token, conversationId } = await seedConversation()
+
+      const res = await sendMessage(token, conversationId, {
+        content: "  hello  ",
+      })
+
+      expect(res.status).toBe(201)
+      expect((res.body as Message).content).toBe("hello")
+
+      const stored = await db.query.messages.findFirst({
+        where: { senderId: user.id },
+      })
+
+      expect(stored?.content).toBe("hello")
+    })
+
+    test("returns 404 when the conversation does not exist", async () => {
+      const user = await seedUser("user")
+
+      const res = await sendMessage(generateToken(user), crypto.randomUUID(), {
+        content: "hello",
+      })
+
+      expect(res.headers["content-type"]).toMatch(/json/)
+      expect(res.status).toBe(404)
+      expect(res.body).toStrictEqual({ message: "Conversation not found" })
+    })
+
+    test("returns 404 when the user is not a participant", async () => {
+      const { conversationId } = await seedConversation()
+      const outsider = await seedUser("outsider")
+
+      const res = await sendMessage(generateToken(outsider), conversationId, {
+        content: "hello",
+      })
+
+      expect(res.headers["content-type"]).toMatch(/json/)
+      expect(res.status).toBe(404)
+      expect(res.body).toStrictEqual({ message: "Conversation not found" })
+    })
+
+    test("returns 422 when the conversation id is not a uuid", async () => {
+      const user = await seedUser("user")
+
+      const res = await sendMessage(generateToken(user), "not-a-uuid", {
+        content: "hello",
+      })
+
+      expect(res.headers["content-type"]).toMatch(/json/)
+      expect(res.status).toBe(422)
+    })
+
+    describe("body validation", () => {
+      test.each([
+        { description: "missing content", body: {} },
+        { description: "empty content", body: { content: "" } },
+        { description: "whitespace-only content", body: { content: "   " } },
+        {
+          description: "content over 250 characters",
+          body: { content: "a".repeat(251) },
+        },
+        {
+          description: "invalid id",
+          body: { id: "not-a-uuid", content: "hello" },
+        },
+      ])("returns 422 with $description", async ({ body }) => {
+        const user = await seedUser("user")
+
+        const res = await sendMessage(
+          generateToken(user),
+          crypto.randomUUID(),
+          body
+        )
+
+        expect(res.headers["content-type"]).toMatch(/json/)
+        expect(res.status).toBe(422)
+      })
+    })
+
+    describeUnauthorized(() =>
+      request(app)
+        .post(`/api/conversations/${crypto.randomUUID()}/messages`)
+        .send({ content: "hello" })
     )
   })
 })
