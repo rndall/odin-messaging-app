@@ -1,10 +1,11 @@
 import z from "zod"
 
-import { socket } from "@/lib/socket"
 import { apiUrl, parseJson } from "@/utils/api"
+import { toFormData } from "@/utils/form-data"
 import {
   conversationResponseSchema,
   conversationsResponseSchema,
+  messageSchema,
   messagesResponseSchema,
   startOrGetConvoResponseSchema,
   type ConversationParams,
@@ -59,9 +60,20 @@ export const getConversationMessages = async ({
   return parseJson(res, messagesResponseSchema)
 }
 
-export const sendMessage = (body: SendMessageBody) =>
-  socket.emitWithAck("sendMessage", body).then((result) => {
-    if (result.error)
-      throw new Error("Failed to send message: " + result.message)
-    return result.data
+export type SendMessageParams = ConversationParams & SendMessageBody
+export const sendMessage = async ({
+  conversationId,
+  ...body
+}: SendMessageParams) => {
+  const formData = toFormData(body)
+
+  const res = await fetch(apiUrl(`/conversations/${conversationId}/messages`), {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: formData,
   })
+
+  return parseJson(res, messageSchema)
+}

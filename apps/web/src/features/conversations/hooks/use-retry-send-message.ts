@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import type { SendMessageBody } from "@workspace/shared"
+import type { SendMessageParams } from "../api"
 import { useSendMessageMutation } from "./use-send-message-mutation"
 
 export function useRetrySendMessage() {
@@ -7,7 +8,7 @@ export function useRetrySendMessage() {
   const mutationCache = queryClient.getMutationCache()
   const { mutate: retrySendMessage } = useSendMessageMutation()
 
-  const handleRetry = (msg: SendMessageBody) => {
+  const handleRetry = (msg: SendMessageParams) => {
     const previousAttempts = mutationCache
       .findAll({ mutationKey: ["sendMessage"] })
       .filter(

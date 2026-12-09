@@ -1,17 +1,20 @@
 import type { Response } from "express"
 import createHttpError from "http-errors"
 
-import { db } from "@workspace/db"
+import { db, messages } from "@workspace/db"
 import {
   conversationParamsSchema,
   createCursorQuerySchema,
   messageCursorSchema,
+  sendMessageBodySchema,
   startOrGetConvoBodySchema,
   type ConversationResponse,
   type ConversationsResponse,
+  type Message,
   type MessagesResponse,
   type StartOrGetConvoResponse,
 } from "@workspace/shared"
+import { getIO } from "../lib/socket.ts"
 import {
   findConversationById,
   findConversations,
@@ -156,5 +159,68 @@ export const getConversationMessages = makeValidatedEndpoint(
       data: page.map(toMessage),
       pagination: { hasMore, nextCursor },
     })
+  }
+)
+
+export const sendMessage = makeValidatedEndpoint(
+  {
+    params: conversationParamsSchema,
+    body: sendMessageBodySchema,
+  },
+  async (req, res: Response<Message>, { body, params }) => {
+    const { id, content } = body
+    const conversationId = params.conversationId
+    const userId = req.user!.id
+
+    const conversation = await db.query.conversations.findFirst({
+      columns: { id: true },
+      where: {
+        id: conversationId,
+        users: { id: userId },
+      },
+    })
+
+    if (!conversation) {
+      throw createHttpError(404, "Conversation not found")
+    }
+
+    const [inserted] = await db
+      .insert(messages)
+      .values({
+        id,
+        content,
+        conversationId,
+        senderId: userId,
+      })
+      .returning({ id: messages.id })
+
+    if (!inserted) {
+      throw createHttpError(500, "Failed to send message")
+    }
+
+    const message = await db.query.messages.findFirst({
+      where: { id: inserted.id },
+      with: {
+        sender: {
+          columns: { id: true, username: true },
+          with: {
+            profileInfo: {
+              columns: { displayName: true, avatarUrl: true },
+            },
+          },
+        },
+      },
+    })
+
+    if (!message) {
+      throw createHttpError(500, "Failed to retrieve message")
+    }
+
+    const messageData = toMessage(message)
+
+    res.on("finish", () => {
+      getIO().to(conversationId).emit("newMessage", messageData)
+    })
+    res.status(201).json(messageData)
   }
 )

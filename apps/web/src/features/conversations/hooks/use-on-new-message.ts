@@ -19,7 +19,9 @@ export function useOnNewMessage(conversationId: string) {
               index === 0
                 ? {
                     ...page,
-                    data: [message, ...page.data],
+                    data: page.data.some((m) => m.id === message.id)
+                      ? page.data
+                      : [message, ...page.data],
                   }
                 : page
             ),

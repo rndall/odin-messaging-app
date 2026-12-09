@@ -1,22 +1,11 @@
 import type { User } from "./auth.ts"
-import type {
-  ConversationParams,
-  Messages,
-  SendMessageBody,
-} from "./conversations.ts"
+import type { ConversationParams, Message } from "./conversations.ts"
 
 export interface ServerToClientEvents {
-  newMessage: (message: Messages) => void
+  newMessage: (message: Message) => void
 }
 
 export interface ClientToServerEvents {
-  sendMessage: (
-    body: SendMessageBody,
-    callback: (
-      response:
-        { error: true; message: string } | { error: false; data: Messages }
-    ) => void
-  ) => void
   joinConversation: (
     conversationId: ConversationParams["conversationId"]
   ) => void

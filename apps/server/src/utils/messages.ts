@@ -1,4 +1,4 @@
-import type { Messages } from "@workspace/shared"
+import type { Message } from "@workspace/shared"
 
 interface MessageRow {
   id: string
@@ -15,7 +15,7 @@ interface MessageRow {
   }
 }
 
-export const toMessage = (message: MessageRow): Messages => ({
+export const toMessage = (message: MessageRow): Message => ({
   id: message.id,
   content: message.content,
   createdAt: message.createdAt.toISOString(),

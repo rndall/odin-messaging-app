@@ -8,7 +8,6 @@ import {
   type SocketData,
 } from "@workspace/shared"
 import { registerConversationHandlers } from "../events/conversations.ts"
-import { registerMessageHandlers } from "../events/messages.ts"
 import { authenticateSocket } from "../middlewares/socket.ts"
 
 export type Socket = SocketIOSocket<
@@ -25,8 +24,10 @@ export type SocketServer = Server<
   SocketData
 >
 
+let io: SocketServer
+
 export const setupSocket = (server: HTTPServer): SocketServer => {
-  const io = new Server<
+  io = new Server<
     ClientToServerEvents,
     ServerToClientEvents,
     InterServerEvents,
@@ -41,8 +42,14 @@ export const setupSocket = (server: HTTPServer): SocketServer => {
 
   io.on("connection", (socket) => {
     registerConversationHandlers(socket)
-    registerMessageHandlers(io, socket)
   })
 
+  return io
+}
+
+export const getIO = () => {
+  if (!io) {
+    throw new Error("Socket.io server not initialized")
+  }
   return io
 }

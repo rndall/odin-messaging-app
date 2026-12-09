@@ -49,6 +49,7 @@ const route = getRouteApi("/_authed/$conversationId")
 export default function ConversationMessages() {
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const context = route.useRouteContext()
+  const { conversationId } = route.useParams()
   const { data: me } = useSuspenseQuery(context.meQueryOptions)
   const { data: conversation } = useSuspenseQuery(
     context.conversationQueryOptions
@@ -84,6 +85,11 @@ export default function ConversationMessages() {
     }),
   })
 
+  const messageIds = new Set(messages.map((message) => message.id))
+  const pendingMessages = optimisticMessages.filter(
+    (message) => !message.id || !messageIds.has(message.id)
+  )
+
   const timeline = [
     ...messages.map((message) => ({
       type: "sent" as const,
@@ -91,7 +97,7 @@ export default function ConversationMessages() {
       message,
     })),
 
-    ...optimisticMessages.map((message) => ({
+    ...pendingMessages.map((message) => ({
       type: "optimistic" as const,
       timestamp: message.submittedAt,
       message,
@@ -102,7 +108,7 @@ export default function ConversationMessages() {
 
   return (
     <div className="flex min-h-0 flex-1">
-      {messages.length === 0 && optimisticMessages.length === 0 ? (
+      {messages.length === 0 && pendingMessages.length === 0 ? (
         <Empty className="flex-1">
           <EmptyHeader>
             <EmptyTitle>No messages yet</EmptyTitle>
@@ -186,7 +192,9 @@ export default function ConversationMessages() {
                                 variant="ghost"
                                 size="icon-xs"
                                 aria-label="Retry"
-                                onPress={() => handleRetry(msg)}
+                                onPress={() =>
+                                  handleRetry({ ...msg, conversationId })
+                                }
                               >
                                 <HugeiconsIcon icon={RefreshCcwIcon} />
                               </Button>

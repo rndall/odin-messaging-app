@@ -61,7 +61,7 @@ export const messageCursorSchema = z.object({
 })
 export type MessageCursor = z.infer<typeof messageCursorSchema>
 
-export const messagesSchema = z.object({
+export const messageSchema = z.object({
   id: z.uuid(),
   content: z.string(),
   createdAt: z.string(),
@@ -75,24 +75,16 @@ export const messagesSchema = z.object({
     }),
   }),
 })
-export type Messages = z.infer<typeof messagesSchema>
+export type Message = z.infer<typeof messageSchema>
 
 export const messagesResponseSchema = z.object({
-  data: z.array(messagesSchema),
+  data: z.array(messageSchema),
   pagination: cursorResponseSchema,
 })
 export type MessagesResponse = z.infer<typeof messagesResponseSchema>
 
 export const sendMessageBodySchema = z.object({
-  id: z.uuid(),
-  conversationId: z.uuid(),
+  id: z.uuid().optional(),
   content: z.string().trim().min(1).max(250),
 })
 export type SendMessageBody = z.infer<typeof sendMessageBodySchema>
-
-export const newMessageSchema = z.object({
-  conversationId: z.uuid(),
-  content: z.string(),
-  senderId: z.number().int().positive(),
-})
-export type NewMessage = z.infer<typeof newMessageSchema>
