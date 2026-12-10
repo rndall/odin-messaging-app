@@ -34,7 +34,7 @@ export const messages = snakeCase.table(
   "messages",
   {
     id: uuid().primaryKey().defaultRandom(),
-    content: varchar({ length: 250 }).notNull(),
+    content: varchar({ length: 250 }),
     senderId: integer()
       .notNull()
       .references(() => users.id),
@@ -51,6 +51,23 @@ export const messages = snakeCase.table(
       t.id
     ),
   ]
+)
+
+export const messageAttachments = snakeCase.table(
+  "message_attachments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    messageId: uuid()
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    path: text().notNull(),
+    mimeType: varchar({ length: 100 }).notNull(),
+    size: integer().notNull(),
+    width: integer(),
+    height: integer(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("message_attachments_message_id_idx").on(t.messageId)]
 )
 
 export const conversationTypeEnum = pgEnum(
@@ -100,6 +117,7 @@ export const relations = defineRelations(
     messages,
     conversations,
     usersToConversations,
+    messageAttachments,
   },
   (r) => ({
     users: {
@@ -125,10 +143,18 @@ export const relations = defineRelations(
         to: r.conversations.id,
         optional: false,
       }),
+      attachments: r.many.messageAttachments(),
     },
     conversations: {
       users: r.many.users(),
       messages: r.many.messages(),
+    },
+    messageAttachments: {
+      message: r.one.messages({
+        from: r.messageAttachments.messageId,
+        to: r.messages.id,
+        optional: false,
+      }),
     },
   })
 )

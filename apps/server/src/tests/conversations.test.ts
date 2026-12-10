@@ -543,6 +543,7 @@ describe("Conversations", () => {
       expect(res.body).toStrictEqual({
         id,
         content: "hello",
+        attachments: [],
         createdAt: expect.any(String),
         editedAt: null,
         sender: {
@@ -637,6 +638,7 @@ describe("Conversations", () => {
 
     describe("body validation", () => {
       test.each([
+        // TODO: Fix tests
         { description: "missing content", body: {} },
         { description: "empty content", body: { content: "" } },
         { description: "whitespace-only content", body: { content: "   " } },

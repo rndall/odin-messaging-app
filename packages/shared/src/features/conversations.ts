@@ -15,7 +15,7 @@ export const conversationsResponseSchema = z.object({
   lastMessage: z
     .object({
       senderId: z.number().int().positive(),
-      content: z.string(),
+      content: z.string().nullable(),
       createdAt: z.string(),
       editedAt: z.string().nullable(),
     })
@@ -61,9 +61,19 @@ export const messageCursorSchema = z.object({
 })
 export type MessageCursor = z.infer<typeof messageCursorSchema>
 
+export const messageAttachmentSchema = z.object({
+  id: z.uuid(),
+  url: z.url(),
+  mimeType: z.string(),
+  size: z.number().int().positive(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+})
+
 export const messageSchema = z.object({
   id: z.uuid(),
-  content: z.string(),
+  content: z.string().nullable(),
+  attachments: z.array(messageAttachmentSchema).nullable(),
   createdAt: z.string(),
   editedAt: z.string().nullable(),
   sender: z.object({
@@ -85,6 +95,12 @@ export type MessagesResponse = z.infer<typeof messagesResponseSchema>
 
 export const sendMessageBodySchema = z.object({
   id: z.uuid().optional(),
-  content: z.string().trim().min(1).max(250),
+  content: z.string().trim().max(250).optional(),
+  attachments: z.array(
+    z
+      .file()
+      .mime(["image/png", "image/jpeg"], "Image must be a PNG or JPG.")
+      .max(20 * 1024 * 1024, "Image must be at most 20MB.")
+  ),
 })
 export type SendMessageBody = z.infer<typeof sendMessageBodySchema>

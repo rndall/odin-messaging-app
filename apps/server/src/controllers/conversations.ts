@@ -132,6 +132,16 @@ export const getConversationMessages = makeValidatedEndpoint(
         }),
       },
       with: {
+        attachments: {
+          columns: {
+            id: true,
+            path: true,
+            mimeType: true,
+            size: true,
+            width: true,
+            height: true,
+          },
+        },
         sender: {
           columns: {
             id: true,
@@ -156,7 +166,7 @@ export const getConversationMessages = makeValidatedEndpoint(
     const nextCursor = hasMore ? encodeCursor(page.at(-1)) : null
 
     res.json({
-      data: page.map(toMessage),
+      data: await Promise.all(page.map(toMessage)),
       pagination: { hasMore, nextCursor },
     })
   }
@@ -165,12 +175,13 @@ export const getConversationMessages = makeValidatedEndpoint(
 export const sendMessage = makeValidatedEndpoint(
   {
     params: conversationParamsSchema,
-    body: sendMessageBodySchema,
+    body: sendMessageBodySchema.omit({ attachments: true }),
   },
   async (req, res: Response<Message>, { body, params }) => {
     const { id, content } = body
     const conversationId = params.conversationId
     const userId = req.user!.id
+    console.log(req.files)
 
     const conversation = await db.query.conversations.findFirst({
       columns: { id: true },
@@ -201,6 +212,16 @@ export const sendMessage = makeValidatedEndpoint(
     const message = await db.query.messages.findFirst({
       where: { id: inserted.id },
       with: {
+        attachments: {
+          columns: {
+            id: true,
+            path: true,
+            mimeType: true,
+            size: true,
+            width: true,
+            height: true,
+          },
+        },
         sender: {
           columns: { id: true, username: true },
           with: {
@@ -216,7 +237,7 @@ export const sendMessage = makeValidatedEndpoint(
       throw createHttpError(500, "Failed to retrieve message")
     }
 
-    const messageData = toMessage(message)
+    const messageData = await toMessage(message)
 
     res.on("finish", () => {
       getIO().to(conversationId).emit("newMessage", messageData)
