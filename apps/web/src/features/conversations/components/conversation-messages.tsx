@@ -31,6 +31,7 @@ import {
   MessageAvatar,
   MessageContent,
   MessageFooter,
+  MessageGroup,
   MessageHeader,
 } from "@workspace/ui/components/message"
 import {
@@ -104,6 +105,36 @@ export default function ConversationMessages() {
     })),
   ].sort((a, b) => a.timestamp - b.timestamp)
 
+  const timelineRows = timeline.map((item, index) => ({
+    item,
+    id:
+      item.type === "sent"
+        ? item.message.id
+        : (item.message.id ?? `pending-${item.message.submittedAt}`),
+    senderId: item.type === "sent" ? item.message.sender.id : me.id,
+    isMostRecent: index === timeline.length - 1,
+  }))
+
+  const messageGroups: Array<{
+    key: string
+    senderId: number
+    rows: Array<(typeof timelineRows)[number]>
+  }> = []
+
+  for (const row of timelineRows) {
+    const group = messageGroups[messageGroups.length - 1]
+
+    if (group?.senderId === row.senderId) {
+      group.rows.push(row)
+    } else {
+      messageGroups.push({
+        key: row.id,
+        senderId: row.senderId,
+        rows: [row],
+      })
+    }
+  }
+
   const { handleRetry } = useRetrySendMessage()
 
   return (
@@ -122,89 +153,103 @@ export default function ConversationMessages() {
           <MessageScroller>
             <MessageScrollerViewport ref={setRoot}>
               <MessageScrollerContent className="justify-end px-4 pb-4">
-                {timeline.map((item, i) => {
-                  if (item.type === "sent") {
-                    const message = item.message
-                    const senderText = getUserText({
-                      username: message.sender.username,
-                      displayName: message.sender.profileInfo.displayName,
-                    })
-                    const isOwn = message.sender.id === me.id
-                    const isMostRecent = i === timeline.length - 1
+                {messageGroups.map((group) => (
+                  <MessageScrollerItem
+                    key={group.key}
+                    messageId={group.rows[group.rows.length - 1]?.id}
+                  >
+                    <MessageGroup>
+                      {group.rows.map((row, index) => {
+                        const isFirst = index === 0
+                        const isLast = index === group.rows.length - 1
 
-                    return (
-                      <MessageScrollerItem
-                        key={message.id}
-                        messageId={message.id}
-                      >
-                        <Message align={isOwn ? "end" : "start"}>
-                          {!isOwn && (
-                            <MessageAvatar>
-                              <Avatar size="sm">
-                                <AvatarImage
-                                  src={
-                                    message.sender.profileInfo.avatarUrl ??
-                                    undefined
-                                  }
-                                  alt={senderText}
-                                />
-                                <AvatarFallback>
-                                  {getFirstTwoInitials(senderText)}
-                                </AvatarFallback>
-                              </Avatar>
-                            </MessageAvatar>
-                          )}
-                          <MessageContent>
-                            {!isOwn && conversation.type === "group" && (
-                              <MessageHeader>{senderText}</MessageHeader>
-                            )}
-                            <Bubble
-                              variant={isOwn ? "default" : "secondary"}
+                        if (row.item.type === "sent") {
+                          const message = row.item.message
+                          const senderText = getUserText({
+                            username: message.sender.username,
+                            displayName: message.sender.profileInfo.displayName,
+                          })
+                          const isOwn = message.sender.id === me.id
+
+                          return (
+                            <Message
+                              key={row.id}
                               align={isOwn ? "end" : "start"}
                             >
-                              <BubbleContent>{message.content}</BubbleContent>
-                            </Bubble>
-                            {isOwn && isMostRecent && (
-                              <SentFooter createdAt={message.createdAt} />
-                            )}
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    )
-                  }
+                              {!isOwn &&
+                                (isLast ? (
+                                  <MessageAvatar>
+                                    <Avatar size="sm">
+                                      <AvatarImage
+                                        src={
+                                          message.sender.profileInfo
+                                            .avatarUrl ?? undefined
+                                        }
+                                        alt={senderText}
+                                      />
+                                      <AvatarFallback>
+                                        {getFirstTwoInitials(senderText)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  </MessageAvatar>
+                                ) : (
+                                  <MessageAvatar />
+                                ))}
+                              <MessageContent>
+                                {!isOwn &&
+                                  isFirst &&
+                                  conversation.type === "group" && (
+                                    <MessageHeader>{senderText}</MessageHeader>
+                                  )}
+                                <Bubble
+                                  variant={isOwn ? "default" : "secondary"}
+                                  align={isOwn ? "end" : "start"}
+                                >
+                                  <BubbleContent>
+                                    {message.content}
+                                  </BubbleContent>
+                                </Bubble>
+                                {isOwn && row.isMostRecent && (
+                                  <SentFooter createdAt={message.createdAt} />
+                                )}
+                              </MessageContent>
+                            </Message>
+                          )
+                        }
 
-                  const msg = item.message
+                        const msg = row.item.message
 
-                  return (
-                    <MessageScrollerItem key={msg.id} messageId={msg.id}>
-                      <Message align="end">
-                        <MessageContent>
-                          <Bubble variant="default" align="end">
-                            <BubbleContent>{msg.content}</BubbleContent>
-                          </Bubble>
+                        return (
+                          <Message key={row.id} align="end">
+                            <MessageContent>
+                              <Bubble variant="default" align="end">
+                                <BubbleContent>{msg.content}</BubbleContent>
+                              </Bubble>
 
-                          {msg.status === "error" && (
-                            <MessageFooter className="gap-2">
-                              <span className="font-normal text-destructive">
-                                Couldn't send
-                              </span>
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label="Retry"
-                                onPress={() =>
-                                  handleRetry({ ...msg, conversationId })
-                                }
-                              >
-                                <HugeiconsIcon icon={RefreshCcwIcon} />
-                              </Button>
-                            </MessageFooter>
-                          )}
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-                  )
-                })}
+                              {msg.status === "error" && (
+                                <MessageFooter className="gap-2">
+                                  <span className="font-normal text-destructive">
+                                    Couldn't send
+                                  </span>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    aria-label="Retry"
+                                    onPress={() =>
+                                      handleRetry({ ...msg, conversationId })
+                                    }
+                                  >
+                                    <HugeiconsIcon icon={RefreshCcwIcon} />
+                                  </Button>
+                                </MessageFooter>
+                              )}
+                            </MessageContent>
+                          </Message>
+                        )
+                      })}
+                    </MessageGroup>
+                  </MessageScrollerItem>
+                ))}
 
                 {hasNextPage && (
                   <div className="relative order-first grid h-8 place-items-center">
