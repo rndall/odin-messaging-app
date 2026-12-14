@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { sendMessage } from "../api"
+import { addMessageToConversationCache } from "../cache"
 import { conversationQueries } from "../queries"
 
 export function useSendMessageMutation() {
@@ -8,7 +9,13 @@ export function useSendMessageMutation() {
 
   return useMutation({
     mutationFn: sendMessage,
-    onSuccess: () => {
+    onSuccess: (message, variables) => {
+      addMessageToConversationCache(
+        queryClient,
+        variables.conversationId,
+        message
+      )
+
       queryClient.invalidateQueries({
         queryKey: conversationQueries.list().queryKey,
       })

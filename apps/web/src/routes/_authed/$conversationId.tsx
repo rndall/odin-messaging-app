@@ -45,7 +45,7 @@ function RouteComponent() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <ConversationHeader />
       <ConversationMessages />
-      <ConversationInput />
+      <ConversationInput key={conversationId} />
     </div>
   )
 }

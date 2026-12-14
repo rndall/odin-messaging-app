@@ -1,8 +1,13 @@
 import type { User } from "./auth.ts"
 import type { ConversationParams, Message } from "./conversations.ts"
 
+export type NewMessagePayload = {
+  conversationId: ConversationParams["conversationId"]
+  message: Message
+}
+
 export interface ServerToClientEvents {
-  newMessage: (message: Message) => void
+  newMessage: (payload: NewMessagePayload) => void
 }
 
 export interface ClientToServerEvents {

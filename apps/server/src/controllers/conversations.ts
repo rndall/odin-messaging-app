@@ -1,7 +1,8 @@
 import type { Response } from "express"
 import createHttpError from "http-errors"
+import sharp from "sharp"
 
-import { db, messages } from "@workspace/db"
+import { db, messageAttachments, messages } from "@workspace/db"
 import {
   conversationParamsSchema,
   createCursorQuerySchema,
@@ -14,6 +15,8 @@ import {
   type MessagesResponse,
   type StartOrGetConvoResponse,
 } from "@workspace/shared"
+import { randomUUID } from "node:crypto"
+import { extname } from "node:path"
 import { getIO } from "../lib/socket.ts"
 import {
   findConversationById,
@@ -24,6 +27,7 @@ import {
 import { decodeCursor, encodeCursor } from "../utils/cursor.ts"
 import { makeValidatedEndpoint } from "../utils/endpoint.ts"
 import { toMessage } from "../utils/messages.ts"
+import { uploadFile } from "../utils/supabase.ts"
 
 export const getConversations = makeValidatedEndpoint(
   {},
@@ -132,6 +136,16 @@ export const getConversationMessages = makeValidatedEndpoint(
         }),
       },
       with: {
+        attachments: {
+          columns: {
+            id: true,
+            path: true,
+            mimeType: true,
+            size: true,
+            width: true,
+            height: true,
+          },
+        },
         sender: {
           columns: {
             id: true,
@@ -156,7 +170,7 @@ export const getConversationMessages = makeValidatedEndpoint(
     const nextCursor = hasMore ? encodeCursor(page.at(-1)) : null
 
     res.json({
-      data: page.map(toMessage),
+      data: await Promise.all(page.map(toMessage)),
       pagination: { hasMore, nextCursor },
     })
   }
@@ -165,12 +179,18 @@ export const getConversationMessages = makeValidatedEndpoint(
 export const sendMessage = makeValidatedEndpoint(
   {
     params: conversationParamsSchema,
-    body: sendMessageBodySchema,
+    body: sendMessageBodySchema.omit({ attachments: true }),
   },
   async (req, res: Response<Message>, { body, params }) => {
     const { id, content } = body
     const conversationId = params.conversationId
     const userId = req.user!.id
+
+    const files = (req.files as Express.Multer.File[] | undefined) ?? []
+
+    if (!content && files.length === 0) {
+      throw createHttpError(422, "Content or attachment is required")
+    }
 
     const conversation = await db.query.conversations.findFirst({
       columns: { id: true },
@@ -184,23 +204,67 @@ export const sendMessage = makeValidatedEndpoint(
       throw createHttpError(404, "Conversation not found")
     }
 
-    const [inserted] = await db
-      .insert(messages)
-      .values({
-        id,
-        content,
-        conversationId,
-        senderId: userId,
+    const filesWithDimensions = await Promise.all(
+      files.map(async (file) => {
+        const { autoOrient } = await sharp(file.buffer).metadata()
+        const { width, height } = autoOrient
+        const path = `${params.conversationId}/${randomUUID()}${extname(file.originalname)}`
+        return {
+          size: file.size,
+          mimeType: file.mimetype,
+          width,
+          height,
+          path,
+          file: file.buffer,
+        }
       })
-      .returning({ id: messages.id })
+    )
 
-    if (!inserted) {
-      throw createHttpError(500, "Failed to send message")
-    }
+    const { inserted } = await db.transaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(messages)
+        .values({
+          id,
+          content,
+          conversationId,
+          senderId: userId,
+        })
+        .returning({ id: messages.id })
+
+      if (!inserted) {
+        throw createHttpError(500, "Failed to send message")
+      }
+
+      for (const file of filesWithDimensions) {
+        await uploadFile({
+          bucket: "chatMedia",
+          path: file.path,
+          file: file.file,
+          options: { contentType: file.mimeType },
+        })
+
+        await tx.insert(messageAttachments).values({
+          messageId: inserted.id,
+          ...file,
+        })
+      }
+
+      return { inserted }
+    })
 
     const message = await db.query.messages.findFirst({
       where: { id: inserted.id },
       with: {
+        attachments: {
+          columns: {
+            id: true,
+            path: true,
+            mimeType: true,
+            size: true,
+            width: true,
+            height: true,
+          },
+        },
         sender: {
           columns: { id: true, username: true },
           with: {
@@ -216,10 +280,12 @@ export const sendMessage = makeValidatedEndpoint(
       throw createHttpError(500, "Failed to retrieve message")
     }
 
-    const messageData = toMessage(message)
+    const messageData = await toMessage(message)
 
     res.on("finish", () => {
-      getIO().to(conversationId).emit("newMessage", messageData)
+      getIO()
+        .to(conversationId)
+        .emit("newMessage", { conversationId, message: messageData })
     })
     res.status(201).json(messageData)
   }

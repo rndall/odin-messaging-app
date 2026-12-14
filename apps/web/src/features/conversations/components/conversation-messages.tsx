@@ -11,7 +11,6 @@ import { useNow } from "@/hooks/use-now"
 import { getDateDistance } from "@/utils/date"
 import { RefreshCcwIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import type { SendMessageBody } from "@workspace/shared"
 import { getFirstTwoInitials, getUserText } from "@workspace/shared/utils"
 import {
   Avatar,
@@ -43,7 +42,9 @@ import {
   MessageScrollerViewport,
 } from "@workspace/ui/components/message-scroller"
 import { Spinner } from "@workspace/ui/components/spinner"
+import type { SendMessageParams } from "../api"
 import { useRetrySendMessage } from "../hooks/use-retry-send-message"
+import MessageAttachment from "./message-attachment"
 
 const route = getRouteApi("/_authed/$conversationId")
 
@@ -76,11 +77,13 @@ export default function ConversationMessages() {
     filters: {
       mutationKey: ["sendMessage"],
       predicate: (mutation) =>
-        mutation.state.status === "pending" ||
-        mutation.state.status === "error",
+        (mutation.state.status === "pending" ||
+          mutation.state.status === "error") &&
+        (mutation.state.variables as SendMessageParams).conversationId ===
+          conversationId,
     },
     select: (mutation) => ({
-      ...(mutation.state.variables as SendMessageBody),
+      ...(mutation.state.variables as SendMessageParams),
       status: mutation.state.status,
       submittedAt: mutation.state.submittedAt,
     }),
@@ -201,14 +204,24 @@ export default function ConversationMessages() {
                                   conversation.type === "group" && (
                                     <MessageHeader>{senderText}</MessageHeader>
                                   )}
-                                <Bubble
-                                  variant={isOwn ? "default" : "secondary"}
-                                  align={isOwn ? "end" : "start"}
-                                >
-                                  <BubbleContent>
-                                    {message.content}
-                                  </BubbleContent>
-                                </Bubble>
+                                {message.attachments.map((attachment) => (
+                                  <MessageAttachment
+                                    key={attachment.id}
+                                    img={attachment.url}
+                                    width={attachment.width ?? undefined}
+                                    height={attachment.height ?? undefined}
+                                  />
+                                ))}
+                                {message.content && (
+                                  <Bubble
+                                    variant={isOwn ? "default" : "secondary"}
+                                    align={isOwn ? "end" : "start"}
+                                  >
+                                    <BubbleContent>
+                                      {message.content}
+                                    </BubbleContent>
+                                  </Bubble>
+                                )}
                                 {isOwn && row.isMostRecent && (
                                   <SentFooter createdAt={message.createdAt} />
                                 )}
@@ -222,9 +235,14 @@ export default function ConversationMessages() {
                         return (
                           <Message key={row.id} align="end">
                             <MessageContent>
-                              <Bubble variant="default" align="end">
-                                <BubbleContent>{msg.content}</BubbleContent>
-                              </Bubble>
+                              {msg.attachments.map((attachment, i) => (
+                                <MessageAttachment key={i} img={attachment} />
+                              ))}
+                              {msg.content && (
+                                <Bubble variant="default" align="end">
+                                  <BubbleContent>{msg.content}</BubbleContent>
+                                </Bubble>
+                              )}
 
                               {msg.status === "error" && (
                                 <MessageFooter className="gap-2">
@@ -235,9 +253,7 @@ export default function ConversationMessages() {
                                     variant="ghost"
                                     size="icon-xs"
                                     aria-label="Retry"
-                                    onPress={() =>
-                                      handleRetry({ ...msg, conversationId })
-                                    }
+                                    onPress={() => handleRetry(msg)}
                                   >
                                     <HugeiconsIcon icon={RefreshCcwIcon} />
                                   </Button>

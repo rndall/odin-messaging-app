@@ -66,6 +66,7 @@ export const sendMessage = async ({
   ...body
 }: SendMessageParams) => {
   const formData = toFormData(body)
+  console.log(formData, formData.getAll("attachments"))
 
   const res = await fetch(apiUrl(`/conversations/${conversationId}/messages`), {
     method: "POST",

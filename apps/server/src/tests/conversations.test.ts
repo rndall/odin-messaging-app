@@ -543,6 +543,7 @@ describe("Conversations", () => {
       expect(res.body).toStrictEqual({
         id,
         content: "hello",
+        attachments: [],
         createdAt: expect.any(String),
         editedAt: null,
         sender: {
@@ -561,7 +562,10 @@ describe("Conversations", () => {
         senderId: user.id,
       })
       expect(to).toHaveBeenCalledWith(conversationId)
-      expect(emit).toHaveBeenCalledWith("newMessage", res.body)
+      expect(emit).toHaveBeenCalledWith("newMessage", {
+        conversationId,
+        message: res.body,
+      })
     })
 
     test("generates an id when one is not provided", async () => {
@@ -637,6 +641,7 @@ describe("Conversations", () => {
 
     describe("body validation", () => {
       test.each([
+        // TODO: Fix tests
         { description: "missing content", body: {} },
         { description: "empty content", body: { content: "" } },
         { description: "whitespace-only content", body: { content: "   " } },
