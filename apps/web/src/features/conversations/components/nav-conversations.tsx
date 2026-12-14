@@ -3,7 +3,7 @@ import { useMutationState } from "@tanstack/react-query"
 import { SidebarMenuButtonLink } from "@/components/link-button"
 import { useNow } from "@/hooks/use-now"
 import { getDateDistance } from "@/utils/date"
-import type { ConversationsResponse, SendMessageBody } from "@workspace/shared"
+import type { ConversationsResponse } from "@workspace/shared"
 import { getFirstTwoInitials } from "@workspace/shared/utils"
 import {
   Avatar,
@@ -15,6 +15,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
+import type { SendMessageParams } from "../api"
 
 export default function NavConversations({
   conversations,
@@ -25,7 +26,7 @@ export default function NavConversations({
 
   const variables = useMutationState({
     filters: { mutationKey: ["sendMessage"], status: "pending" },
-    select: (mutation) => mutation.state.variables as SendMessageBody,
+    select: (mutation) => mutation.state.variables as SendMessageParams,
   })
 
   return (
