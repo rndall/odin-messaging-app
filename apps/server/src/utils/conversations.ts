@@ -25,6 +25,19 @@ const findConversationRows = (userId: number) =>
         },
       },
       messages: {
+        with: {
+          attachments: {
+            columns: {
+              id: true,
+            },
+          },
+          sender: {
+            columns: { username: true },
+            with: {
+              profileInfo: { columns: { displayName: true } },
+            },
+          },
+        },
         columns: {
           senderId: true,
           content: true,
@@ -81,6 +94,18 @@ export const findConversations = async (
 
   return conversations.map((conversation) => {
     const message = conversation.messages[0] ?? null
+    const sentByMe = message?.senderId === userId
+    const isAttachment = !!message?.attachments.length
+    let content = message?.content ?? null
+
+    if (message && isAttachment) {
+      content = sentByMe
+        ? "You sent a photo."
+        : `${getUserText({
+            username: message.sender.username,
+            displayName: message.sender.profileInfo.displayName,
+          })} sent a photo.`
+    }
 
     return {
       id: conversation.id,
@@ -89,7 +114,7 @@ export const findConversations = async (
       lastMessage: message
         ? {
             senderId: message.senderId,
-            content: message.content,
+            content,
             createdAt: message.createdAt.toISOString(),
             editedAt: message.editedAt?.toISOString() ?? null,
           }
