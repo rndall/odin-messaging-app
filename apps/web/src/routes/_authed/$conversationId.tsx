@@ -19,6 +19,11 @@ export const Route = createFileRoute("/_authed/$conversationId")({
         ...context.conversationQueryOptions,
         staleTime: "static",
       })
+
+      context.queryClient.infiniteQuery({
+        ...context.messagesQueryOptions,
+        staleTime: "static",
+      })
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         throw Route.redirect({ to: "/" })
@@ -26,11 +31,6 @@ export const Route = createFileRoute("/_authed/$conversationId")({
 
       throw err
     }
-
-    context.queryClient.infiniteQuery({
-      ...context.messagesQueryOptions,
-      staleTime: "static",
-    })
   },
   component: RouteComponent,
 })
