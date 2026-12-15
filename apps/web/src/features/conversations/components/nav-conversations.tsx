@@ -3,6 +3,9 @@ import { useMutationState } from "@tanstack/react-query"
 import { SidebarMenuButtonLink } from "@/components/link-button"
 import { useNow } from "@/hooks/use-now"
 import { getDateDistance } from "@/utils/date"
+import { UserIcon, XIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import type { ConversationsResponse } from "@workspace/shared"
 import { getFirstTwoInitials } from "@workspace/shared/utils"
 import {
@@ -13,6 +16,7 @@ import {
 import {
   SidebarGroup,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuItem,
 } from "@workspace/ui/components/sidebar"
 import type { SendMessageParams } from "../api"
@@ -22,6 +26,8 @@ export default function NavConversations({
 }: {
   conversations: ConversationsResponse[]
 }) {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const now = useNow()
 
   const variables = useMutationState({
@@ -32,6 +38,40 @@ export default function NavConversations({
   return (
     <SidebarGroup>
       <SidebarMenu>
+        {pathname === "/new" && (
+          <SidebarMenuItem>
+            <SidebarMenuButtonLink
+              size="xl"
+              to="/new"
+              activeProps={{ "data-active": true }}
+            >
+              <Avatar size="lg">
+                <AvatarFallback>
+                  <HugeiconsIcon icon={UserIcon} />
+                </AvatarFallback>
+              </Avatar>
+              New message
+            </SidebarMenuButtonLink>
+            <SidebarMenuAction
+              onClick={() => {
+                const firstConversation = conversations[0]
+
+                if (firstConversation) {
+                  navigate({
+                    to: "/$conversationId",
+                    params: { conversationId: firstConversation.id },
+                  })
+                  return
+                }
+
+                navigate({ to: "/" })
+              }}
+            >
+              <HugeiconsIcon icon={XIcon} />
+              <span className="sr-only">Close New Message</span>
+            </SidebarMenuAction>
+          </SidebarMenuItem>
+        )}
         {conversations.map((conversation) => {
           const pendingMessage = variables.find(
             (v) => v.conversationId === conversation.id
