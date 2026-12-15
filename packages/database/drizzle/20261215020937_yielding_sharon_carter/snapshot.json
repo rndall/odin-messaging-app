@@ -1,0 +1,374 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "09088e86-1c77-4cce-a9c0-eaf3f68e0cbc",
+  "prevIds": [
+    "58ac43a2-dc65-45e2-bf52-73b571d20fab"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "friendship_status"
+      ],
+      "writes": [
+        "s|enum|public.friendship_status",
+        "n|enum|public.friendship_status",
+        "e|enum|public.friendship_status",
+        "n|type|public.friendship_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "friendships"
+      ],
+      "writes": [
+        "s|tbl|public.friendships",
+        "n|tbl|public.friendships",
+        "e|tbl|public.friendships",
+        "n|rel|public.friendships",
+        "n|type|public.friendships",
+        "n|rel|public.friendships_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.friendship_status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "friendships",
+        "friendships_user_b_idx"
+      ],
+      "writes": [
+        "s|idx|public.friendships_user_b_idx",
+        "n|idx|public.friendships_user_b_idx",
+        "e|idx|public.friendships_user_b_idx",
+        "n|rel|public.friendships_user_b_idx"
+      ],
+      "reads": [
+        "n|tbl|public.friendships",
+        "n|sch|public",
+        "n|col|public.friendships.user_b_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "friendships"
+      ],
+      "writes": [
+        "s|fk|public.friendships.friendships_user_a_id_users_id_fkey",
+        "n|fk|public.friendships.friendships_user_a_id_users_id_fkey",
+        "e|fk|public.friendships.friendships_user_a_id_users_id_fkey",
+        "n|con|public.friendships.friendships_user_a_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.friendships",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.friendships.user_a_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "friendships"
+      ],
+      "writes": [
+        "s|fk|public.friendships.friendships_user_b_id_users_id_fkey",
+        "n|fk|public.friendships.friendships_user_b_id_users_id_fkey",
+        "e|fk|public.friendships.friendships_user_b_id_users_id_fkey",
+        "n|con|public.friendships.friendships_user_b_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.friendships",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.friendships.user_b_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "friendships"
+      ],
+      "writes": [
+        "s|fk|public.friendships.friendships_requested_by_id_users_id_fkey",
+        "n|fk|public.friendships.friendships_requested_by_id_users_id_fkey",
+        "e|fk|public.friendships.friendships_requested_by_id_users_id_fkey",
+        "n|con|public.friendships.friendships_requested_by_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.friendships",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.friendships.requested_by_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "friendships",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "friendship_status",
+        "values": [
+          "pending",
+          "accepted"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "user_a_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "user_b_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "requested_by_id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "status",
+        "type": "friendship_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "responded_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendships_user_b_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_b_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendships_user_a_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_a_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendships_user_b_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_b_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendships_requested_by_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "requested_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendships_pkey",
+        "columns": [
+          "user_a_id",
+          "user_b_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendship_ordered_pair",
+        "value": "\"user_a_id\" < \"user_b_id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "friendships",
+        "name": "friendship_requester_in_pair",
+        "value": "\"requested_by_id\" IN (\"user_a_id\", \"user_b_id\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

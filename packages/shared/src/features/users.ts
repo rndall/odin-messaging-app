@@ -2,6 +2,11 @@ import z from "zod"
 
 import { emptyToUndef, limitSchema } from "../utils.ts"
 
+export const userIdSchema = z.object({
+  userId: z.coerce.number().int().positive(),
+})
+export type UserIdParams = z.infer<typeof userIdSchema>
+
 // GET /
 export const usersQuerySchema = z.object({
   search: z.string().trim().optional(),

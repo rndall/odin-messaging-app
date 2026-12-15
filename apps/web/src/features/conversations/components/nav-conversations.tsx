@@ -1,11 +1,11 @@
+import { UserIcon, XIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutationState } from "@tanstack/react-query"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 
 import { SidebarMenuButtonLink } from "@/components/link-button"
 import { useNow } from "@/hooks/use-now"
 import { getDateDistance } from "@/utils/date"
-import { UserIcon, XIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { useLocation, useNavigate } from "@tanstack/react-router"
 import type { ConversationsResponse } from "@workspace/shared"
 import { getFirstTwoInitials } from "@workspace/shared/utils"
 import {

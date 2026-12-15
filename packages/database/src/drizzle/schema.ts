@@ -30,6 +30,38 @@ export const profileInfo = snakeCase.table("profile_info", {
   bio: varchar({ length: 250 }),
 })
 
+export const friendshipStatusEnum = pgEnum("friendship_status", [
+  "pending",
+  "accepted",
+])
+
+export const friendships = snakeCase.table(
+  "friendships",
+  {
+    userAId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userBId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    requestedById: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: friendshipStatusEnum().notNull().default("pending"),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    respondedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userAId, t.userBId] }),
+    check("friendship_ordered_pair", sql`${t.userAId} < ${t.userBId}`),
+    check(
+      "friendship_requester_in_pair",
+      sql`${t.requestedById} IN (${t.userAId}, ${t.userBId})`
+    ),
+    index("friendships_user_b_idx").on(t.userBId),
+  ]
+)
+
 export const messages = snakeCase.table(
   "messages",
   {
@@ -118,6 +150,7 @@ export const relations = defineRelations(
     conversations,
     usersToConversations,
     messageAttachments,
+    friendships,
   },
   (r) => ({
     users: {
@@ -132,6 +165,7 @@ export const relations = defineRelations(
       }),
       messages: r.many.messages(),
     },
+
     messages: {
       sender: r.one.users({
         from: r.messages.senderId,
@@ -145,14 +179,29 @@ export const relations = defineRelations(
       }),
       attachments: r.many.messageAttachments(),
     },
+
     conversations: {
       users: r.many.users(),
       messages: r.many.messages(),
     },
+
     messageAttachments: {
       message: r.one.messages({
         from: r.messageAttachments.messageId,
         to: r.messages.id,
+        optional: false,
+      }),
+    },
+
+    friendships: {
+      userA: r.one.users({
+        from: r.friendships.userAId,
+        to: r.users.id,
+        optional: false,
+      }),
+      userB: r.one.users({
+        from: r.friendships.userBId,
+        to: r.users.id,
         optional: false,
       }),
     },
