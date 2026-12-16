@@ -15,6 +15,7 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedConversationIdRouteImport } from './routes/_authed/$conversationId'
+import { Route as AuthedFriendsRouteImport } from './routes/_authed/friends'
 import { Route as AuthedNewRouteImport } from './routes/_authed/new'
 
 const AuthRouteRoute = AuthRouteRouteImport.update({
@@ -45,6 +46,11 @@ const AuthedConversationIdRoute = AuthedConversationIdRouteImport.update({
   path: '/$conversationId',
   getParentRoute: () => AuthedRouteRoute,
 } as any)
+const AuthedFriendsRoute = AuthedFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => AuthedRouteRoute,
+} as any)
 const AuthedNewRoute = AuthedNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -56,6 +62,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/sign-up': typeof AuthSignUpRoute
   '/$conversationId': typeof AuthedConversationIdRoute
+  '/friends': typeof AuthedFriendsRoute
   '/new': typeof AuthedNewRoute
 }
 export interface FileRoutesByTo {
@@ -63,6 +70,7 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/sign-up': typeof AuthSignUpRoute
   '/$conversationId': typeof AuthedConversationIdRoute
+  '/friends': typeof AuthedFriendsRoute
   '/new': typeof AuthedNewRoute
 }
 export interface FileRoutesById {
@@ -72,14 +80,16 @@ export interface FileRoutesById {
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_authed/$conversationId': typeof AuthedConversationIdRoute
+  '/_authed/friends': typeof AuthedFriendsRoute
   '/_authed/new': typeof AuthedNewRoute
   '/_authed/': typeof AuthedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/sign-up' | '/$conversationId' | '/new'
+  fullPaths:
+    '/' | '/login' | '/sign-up' | '/$conversationId' | '/friends' | '/new'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/sign-up' | '/$conversationId' | '/new'
+  to: '/' | '/login' | '/sign-up' | '/$conversationId' | '/friends' | '/new'
   id:
     | '__root__'
     | '/_auth'
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
     | '/_auth/login'
     | '/_auth/sign-up'
     | '/_authed/$conversationId'
+    | '/_authed/friends'
     | '/_authed/new'
     | '/_authed/'
   fileRoutesById: FileRoutesById
@@ -140,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedConversationIdRouteImport
       parentRoute: typeof AuthedRouteRoute
     }
+    '/_authed/friends': {
+      id: '/_authed/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof AuthedFriendsRouteImport
+      parentRoute: typeof AuthedRouteRoute
+    }
     '/_authed/new': {
       id: '/_authed/new'
       path: '/new'
@@ -166,12 +184,14 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 interface AuthedRouteRouteChildren {
   AuthedConversationIdRoute: typeof AuthedConversationIdRoute
+  AuthedFriendsRoute: typeof AuthedFriendsRoute
   AuthedNewRoute: typeof AuthedNewRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
 }
 
 const AuthedRouteRouteChildren: AuthedRouteRouteChildren = {
   AuthedConversationIdRoute: AuthedConversationIdRoute,
+  AuthedFriendsRoute: AuthedFriendsRoute,
   AuthedNewRoute: AuthedNewRoute,
   AuthedIndexRoute: AuthedIndexRoute,
 }

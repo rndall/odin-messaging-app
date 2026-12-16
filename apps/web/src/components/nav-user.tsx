@@ -91,7 +91,7 @@ export default function NavUser({ user }: { user: AuthUserReturn }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onPress={logout}>
+              <DropdownMenuItem onAction={logout}>
                 <HugeiconsIcon icon={Logout01Icon} />
                 Log out
               </DropdownMenuItem>
@@ -120,10 +120,10 @@ function UserDetails({
       {displayName ? (
         <>
           <span className="truncate font-medium">{displayName}</span>
-          <span className="truncate text-xs">{username}</span>
+          <span className="truncate text-xs">@{username}</span>
         </>
       ) : (
-        <span className="truncate font-medium">{username}</span>
+        <span className="truncate font-medium">@{username}</span>
       )}
     </div>
   )

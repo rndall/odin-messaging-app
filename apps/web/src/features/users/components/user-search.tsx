@@ -150,13 +150,13 @@ export default function UserSearch() {
                       </ItemMedia>
                       <ItemContent>
                         {!user.profileInfo.displayName ? (
-                          <ItemTitle>{user.username}</ItemTitle>
+                          <ItemTitle>@{user.username}</ItemTitle>
                         ) : (
                           <>
                             <ItemTitle>
                               {user.profileInfo.displayName}
                             </ItemTitle>
-                            <ItemDescription>{user.username}</ItemDescription>
+                            <ItemDescription>@{user.username}</ItemDescription>
                           </>
                         )}
                       </ItemContent>

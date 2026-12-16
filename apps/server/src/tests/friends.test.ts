@@ -2,13 +2,16 @@ import { afterAll, beforeEach, describe, expect, test } from "@jest/globals"
 import request from "supertest"
 
 import {
+  conversations,
   db,
   eq,
   friendshipStatusEnum,
   friendships,
   profileInfo,
   users,
+  usersToConversations,
 } from "@workspace/db"
+import { getDirectKey } from "@workspace/shared/utils"
 import { app } from "../app.ts"
 import { createUser, generateToken } from "../utils/auth.ts"
 import { describeUnauthorized } from "./utils/auth.ts"
@@ -52,8 +55,26 @@ const seedFriendship = async ({
   return created
 }
 
+const seedConversation = async (userAId: number, userBId: number) => {
+  const [conversation] = await db
+    .insert(conversations)
+    .values({ type: "direct", directKey: getDirectKey(userAId, userBId) })
+    .returning()
+
+  if (!conversation) throw new Error("Failed to create conversation")
+
+  await db.insert(usersToConversations).values([
+    { conversationId: conversation.id, userId: userAId },
+    { conversationId: conversation.id, userId: userBId },
+  ])
+
+  return conversation
+}
+
 describe("Friends", () => {
   beforeEach(async () => {
+    await db.delete(usersToConversations)
+    await db.delete(conversations)
     await db.delete(friendships)
     await db.delete(users)
   })
@@ -98,8 +119,45 @@ describe("Friends", () => {
             displayName: "Friend Name",
             avatarUrl: "https://example.com/avatar.png",
           },
+          conversationId: null,
         },
       ])
+    })
+
+    test("returns the direct conversation id when a friend has one", async () => {
+      const user = await seedUser("user")
+      const friend = await seedUser("friend")
+      const friendWithoutConversation = await seedUser("no-conversation")
+
+      await seedFriendship({
+        requester: user,
+        recipient: friend,
+        status: "accepted",
+      })
+      await seedFriendship({
+        requester: friendWithoutConversation,
+        recipient: user,
+        status: "accepted",
+      })
+
+      const conversation = await seedConversation(user.id, friend.id)
+
+      const res = await getFriends(generateToken(user))
+
+      expect(res.status).toBe(200)
+      expect(res.body).toHaveLength(2)
+      expect(res.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: friend.id,
+            conversationId: conversation.id,
+          }),
+          expect.objectContaining({
+            id: friendWithoutConversation.id,
+            conversationId: null,
+          }),
+        ])
+      )
     })
 
     test("returns an empty array when the user has no friends", async () => {
@@ -247,7 +305,10 @@ describe("Friends", () => {
 
       expect(res.headers["content-type"]).toMatch(/json/)
       expect(res.status).toBe(201)
-      expect(res.body).toStrictEqual({ message: "Friend request sent" })
+      expect(res.body).toStrictEqual({
+        message: "Friend request sent",
+        status: "pending",
+      })
 
       const stored = await db.query.friendships.findFirst({
         where: {
@@ -274,7 +335,10 @@ describe("Friends", () => {
 
       expect(res.headers["content-type"]).toMatch(/json/)
       expect(res.status).toBe(200)
-      expect(res.body).toStrictEqual({ message: "Friend request accepted" })
+      expect(res.body).toStrictEqual({
+        message: "Friend request accepted",
+        status: "accepted",
+      })
 
       const stored = await db.query.friendships.findFirst({
         where: {
@@ -386,7 +450,15 @@ describe("Friends", () => {
 
       expect(res.headers["content-type"]).toMatch(/json/)
       expect(res.status).toBe(200)
-      expect(res.body).toStrictEqual({ message: "Friend request accepted" })
+      expect(res.body).toStrictEqual({
+        message: "Friend request accepted",
+        friend: {
+          id: requester.id,
+          username: "requester",
+          profileInfo: { displayName: null, avatarUrl: null },
+          conversationId: null,
+        },
+      })
 
       const stored = await db.query.friendships.findFirst({
         where: {

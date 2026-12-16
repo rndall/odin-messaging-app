@@ -144,6 +144,41 @@ export const findConversationById = async ({
     },
   })
 
+export const findDirectConversationIds = async ({
+  userId,
+  otherUserIds,
+}: {
+  userId: number
+  otherUserIds: number[]
+}) => {
+  const conversationIds = new Map<number, string>()
+
+  if (!otherUserIds.length) return conversationIds
+
+  const rows = await db.query.conversations.findMany({
+    columns: { id: true, directKey: true },
+    where: {
+      directKey: {
+        in: otherUserIds.map((otherUserId) =>
+          getDirectKey(userId, otherUserId)
+        ),
+      },
+    },
+  })
+
+  const idsByDirectKey = new Map(
+    rows.flatMap((row) => (row.directKey ? [[row.directKey, row.id]] : []))
+  )
+
+  for (const otherUserId of otherUserIds) {
+    const conversationId = idsByDirectKey.get(getDirectKey(userId, otherUserId))
+
+    if (conversationId) conversationIds.set(otherUserId, conversationId)
+  }
+
+  return conversationIds
+}
+
 export const getOrCreateConversation = ({
   userId,
   recipientId,

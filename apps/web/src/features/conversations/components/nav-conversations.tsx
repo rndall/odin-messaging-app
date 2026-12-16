@@ -15,6 +15,7 @@ import {
 } from "@workspace/ui/components/avatar"
 import {
   SidebarGroup,
+  SidebarGroupContent,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuItem,
@@ -37,91 +38,95 @@ export default function NavConversations({
 
   return (
     <SidebarGroup>
-      <SidebarMenu>
-        {pathname === "/new" && (
-          <SidebarMenuItem>
-            <SidebarMenuButtonLink
-              size="xl"
-              to="/new"
-              activeProps={{ "data-active": true }}
-            >
-              <Avatar size="lg">
-                <AvatarFallback>
-                  <HugeiconsIcon icon={UserIcon} />
-                </AvatarFallback>
-              </Avatar>
-              New message
-            </SidebarMenuButtonLink>
-            <SidebarMenuAction
-              onClick={() => {
-                const firstConversation = conversations[0]
-
-                if (firstConversation) {
-                  navigate({
-                    to: "/$conversationId",
-                    params: { conversationId: firstConversation.id },
-                  })
-                  return
-                }
-
-                navigate({ to: "/" })
-              }}
-            >
-              <HugeiconsIcon icon={XIcon} />
-              <span className="sr-only">Close New Message</span>
-            </SidebarMenuAction>
-          </SidebarMenuItem>
-        )}
-        {conversations.map((conversation) => {
-          const pendingMessage = variables.find(
-            (v) => v.conversationId === conversation.id
-          )
-
-          return (
-            <SidebarMenuItem key={conversation.id}>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {pathname === "/new" && (
+            <SidebarMenuItem>
               <SidebarMenuButtonLink
                 size="xl"
-                to="/$conversationId"
-                params={{ conversationId: conversation.id }}
+                to="/new"
                 activeProps={{ "data-active": true }}
               >
                 <Avatar size="lg">
-                  <AvatarImage
-                    src={conversation.display.avatarUrl ?? undefined}
-                    alt={conversation.display.title}
-                  />
                   <AvatarFallback>
-                    {getFirstTwoInitials(conversation.display.title)}
+                    <HugeiconsIcon icon={UserIcon} />
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 leading-tight">
-                  <span className="truncate">{conversation.display.title}</span>
-                  <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                    {pendingMessage ? (
-                      <span className="truncate">Sending...</span>
-                    ) : (
-                      <>
-                        <span className="truncate">
-                          {conversation.lastMessage?.content}
-                        </span>
-                        {conversation.lastMessage?.createdAt && (
-                          <span className="shrink-0">
-                            ·{" "}
-                            {getDateDistance(
-                              new Date(conversation.lastMessage.createdAt),
-                              new Date(now)
-                            )}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
+                New message
               </SidebarMenuButtonLink>
+              <SidebarMenuAction
+                onClick={() => {
+                  const firstConversation = conversations[0]
+
+                  if (firstConversation) {
+                    navigate({
+                      to: "/$conversationId",
+                      params: { conversationId: firstConversation.id },
+                    })
+                    return
+                  }
+
+                  navigate({ to: "/" })
+                }}
+              >
+                <HugeiconsIcon icon={XIcon} />
+                <span className="sr-only">Close New Message</span>
+              </SidebarMenuAction>
             </SidebarMenuItem>
-          )
-        })}
-      </SidebarMenu>
+          )}
+          {conversations.map((conversation) => {
+            const pendingMessage = variables.find(
+              (v) => v.conversationId === conversation.id
+            )
+
+            return (
+              <SidebarMenuItem key={conversation.id}>
+                <SidebarMenuButtonLink
+                  size="xl"
+                  to="/$conversationId"
+                  params={{ conversationId: conversation.id }}
+                  activeProps={{ "data-active": true }}
+                >
+                  <Avatar size="lg">
+                    <AvatarImage
+                      src={conversation.display.avatarUrl ?? undefined}
+                      alt={conversation.display.title}
+                    />
+                    <AvatarFallback>
+                      {getFirstTwoInitials(conversation.display.title)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="grid flex-1 leading-tight">
+                    <span className="truncate">
+                      {conversation.display.title}
+                    </span>
+                    <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                      {pendingMessage ? (
+                        <span className="truncate">Sending...</span>
+                      ) : (
+                        <>
+                          <span className="truncate">
+                            {conversation.lastMessage?.content}
+                          </span>
+                          {conversation.lastMessage?.createdAt && (
+                            <span className="shrink-0">
+                              ·{" "}
+                              {getDateDistance(
+                                new Date(conversation.lastMessage.createdAt),
+                                new Date(now)
+                              )}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </SidebarMenuButtonLink>
+              </SidebarMenuItem>
+            )
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
     </SidebarGroup>
   )
 }

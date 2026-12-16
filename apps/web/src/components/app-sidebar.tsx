@@ -22,7 +22,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader>
+      <SidebarHeader className="pb-0">
         <ChatHeader />
       </SidebarHeader>
       <SidebarContent>

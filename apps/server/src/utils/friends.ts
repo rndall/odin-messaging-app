@@ -10,12 +10,18 @@ const userSummaryWith = {
       },
     },
   },
-}
+} as const
 
 export const getOtherUser = (
   friendship: Awaited<ReturnType<typeof findFriendships>>[number],
   userId: number
 ) => (friendship.userAId === userId ? friendship.userB : friendship.userA)
+
+export const findUserSummary = (userId: number) =>
+  db.query.users.findFirst({
+    where: { id: userId },
+    ...userSummaryWith,
+  })
 
 type FriendshipStatus = (typeof friendshipStatusEnum.enumValues)[number]
 export const findFriendships = ({

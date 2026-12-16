@@ -1,31 +1,54 @@
 import createHttpError from "http-errors"
 
 import { and, db, eq, friendships } from "@workspace/db"
-import { friendRequestsQuerySchema, userIdSchema } from "@workspace/shared"
+import {
+  friendRequestsQuerySchema,
+  userIdSchema,
+  type AcceptFriendRequestResponse,
+  type FriendRequestsResponse,
+  type FriendsResponse,
+  type RequestFriendshipResponse,
+} from "@workspace/shared"
+import type { Response } from "express"
+import { findDirectConversationIds } from "../utils/conversations.ts"
 import { makeValidatedEndpoint } from "../utils/endpoint.ts"
 import {
   acceptFriendship,
   findFriendships,
+  findUserSummary,
   getOtherUser,
 } from "../utils/friends.ts"
 
-export const getFriends = makeValidatedEndpoint({}, async (req, res) => {
-  const userId = req.user!.id
+export const getFriends = makeValidatedEndpoint(
+  {},
+  async (req, res: Response<FriendsResponse[]>) => {
+    const userId = req.user!.id
 
-  const friendships = await findFriendships({ userId, status: "accepted" })
+    const friendships = await findFriendships({ userId, status: "accepted" })
 
-  const friends = friendships.map((friendship) =>
-    getOtherUser(friendship, userId)
-  )
+    const friends = friendships.map((friendship) =>
+      getOtherUser(friendship, userId)
+    )
 
-  res.json(friends)
-})
+    const conversationIds = await findDirectConversationIds({
+      userId,
+      otherUserIds: friends.map((friend) => friend.id),
+    })
+
+    res.json(
+      friends.map((friend) => ({
+        ...friend,
+        conversationId: conversationIds.get(friend.id) ?? null,
+      }))
+    )
+  }
+)
 
 export const getFriendRequests = makeValidatedEndpoint(
   {
     query: friendRequestsQuerySchema,
   },
-  async (req, res, { query }) => {
+  async (req, res: Response<FriendRequestsResponse[]>, { query }) => {
     const userId = req.user!.id
     const direction = query.direction
 
@@ -35,11 +58,14 @@ export const getFriendRequests = makeValidatedEndpoint(
       ...(direction && { direction }),
     })
 
-    const requests = friendships.map((friendship) => ({
-      ...getOtherUser(friendship, userId),
-      direction: friendship.requestedById === userId ? "outgoing" : "incoming",
-      createdAt: friendship.createdAt,
-    }))
+    const requests: FriendRequestsResponse[] = friendships.map(
+      (friendship) => ({
+        ...getOtherUser(friendship, userId),
+        direction:
+          friendship.requestedById === userId ? "outgoing" : "incoming",
+        createdAt: friendship.createdAt.toISOString(),
+      })
+    )
 
     res.json(requests)
   }
@@ -47,7 +73,7 @@ export const getFriendRequests = makeValidatedEndpoint(
 
 export const requestFriendship = makeValidatedEndpoint(
   { body: userIdSchema },
-  async (req, res, { body }) => {
+  async (req, res: Response<RequestFriendshipResponse>, { body }) => {
     const userId = req.user!.id
     const { userId: targetUserId } = body
 
@@ -84,7 +110,7 @@ export const requestFriendship = makeValidatedEndpoint(
           throw createHttpError(409, "Friend request is no longer pending")
         }
 
-        res.json({ message: "Friend request accepted" })
+        res.json({ message: "Friend request accepted", status: "accepted" })
         return
       }
 
@@ -107,13 +133,13 @@ export const requestFriendship = makeValidatedEndpoint(
       throw createHttpError(409, "Friendship already exists")
     }
 
-    res.status(201).json({ message: "Friend request sent" })
+    res.status(201).json({ message: "Friend request sent", status: "pending" })
   }
 )
 
 export const acceptFriendRequest = makeValidatedEndpoint(
   { params: userIdSchema },
-  async (req, res, { params }) => {
+  async (req, res: Response<AcceptFriendRequestResponse>, { params }) => {
     const userId = req.user!.id
     const { userId: targetUserId } = params
 
@@ -147,13 +173,30 @@ export const acceptFriendRequest = makeValidatedEndpoint(
       throw createHttpError(409, "Friend request is no longer pending")
     }
 
-    res.json({ message: "Friend request accepted" })
+    const friend = await findUserSummary(targetUserId)
+
+    if (!friend) {
+      throw createHttpError(404, "User not found")
+    }
+
+    const conversationIds = await findDirectConversationIds({
+      userId,
+      otherUserIds: [targetUserId],
+    })
+
+    res.json({
+      message: "Friend request accepted",
+      friend: {
+        ...friend,
+        conversationId: conversationIds.get(targetUserId) ?? null,
+      },
+    })
   }
 )
 
 export const declineOrCancelFriendRequest = makeValidatedEndpoint(
   { params: userIdSchema },
-  async (req, res, { params }) => {
+  async (req, res: Response<{ message: string }>, { params }) => {
     const userId = req.user!.id
     const { userId: targetUserId } = params
 
@@ -199,7 +242,7 @@ export const declineOrCancelFriendRequest = makeValidatedEndpoint(
 
 export const unfriend = makeValidatedEndpoint(
   { params: userIdSchema },
-  async (req, res, { params }) => {
+  async (req, res: Response<{ message: string }>, { params }) => {
     const userId = req.user!.id
     const { userId: targetUserId } = params
 
